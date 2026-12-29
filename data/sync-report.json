@@ -2012,7 +2012,7 @@
     },
     "liveModels": 815
   },
-  "generatedAt": "2026-12-29T06:13:23.095Z",
+  "generatedAt": "2026-12-29T06:47:47.385Z",
   "livebench": {
     "_note": "LiveBench 官方榜（Apache-2.0，本轮调研里许可证最干净的一份）。release 清单优先从上游仓库的 LIVE_BENCH_RELEASES 常量解析，解析失败才用内置兜底清单——写死清单意味着新 release 不会被自动发现，与「发布后无人维护」的承诺相悖。releasesSkipped 里是题目集换代之前的 release，跨那个断点分数不可比（中位差 27.6 分）。",
     "matchedModels": 163,
@@ -2106,30 +2106,30 @@
   "releaseDateConflicts": [],
   "sources": {
     "derived": {
-      "fetchedAt": "2026-12-29T06:13:23.095Z",
+      "fetchedAt": "2026-12-29T06:47:47.385Z",
       "note": "管线内推导的字段（规模档位、缓存能力、退役判定）",
       "ok": true
     },
     "epoch.ai": {
-      "changedAt": "2026-12-29T05:51:44.026Z",
-      "contentHash": "b0389c97c04cc596417d2ac4ec1752e366f7268ed2b6e0f2419e0f2c5cc53f7e",
-      "fetchedAt": "2026-12-29T05:51:44.026Z",
+      "changedAt": "2026-12-29T06:47:48.157Z",
+      "contentHash": "4aefaf6daadc528e1f9b9bc5333f99267250d23830828947b66221cf8b3f51cf",
+      "fetchedAt": "2026-12-29T06:47:48.157Z",
       "note": "ZIP 95 个条目；取到 7/7 个指标；编程赛制 10 个；全榜单 83 个；训练算力 362 行；去重后 466 个模型实体；合规拦截 1 个文件",
       "ok": true,
       "requests": {
         "failed": 0,
         "fallback": 0,
         "missing": 0,
-        "network": 0,
-        "notModified": 1
+        "network": 1,
+        "notModified": 0
       },
-      "state": "not-modified",
-      "verifiedAt": "2026-12-29T06:13:28.311Z"
+      "state": "network",
+      "verifiedAt": "2026-12-29T06:47:48.157Z"
     },
     "huggingface": {
       "changedAt": "2026-12-29T05:51:53.179Z",
       "contentHash": "03a8f3fccb9722e9b4de561204c5204e872d2c3d99024b9a45c52e9f39cb79c0",
-      "fetchedAt": "2026-12-29T06:13:46.533Z",
+      "fetchedAt": "2026-12-29T06:48:00.063Z",
       "note": "请求 391 个开源模型，成功 390，失败 1 网络 391 / 304 0 / 回退 0 / 失败 2（缺项 2）",
       "ok": false,
       "requests": {
@@ -2140,44 +2140,44 @@
         "notModified": 0
       },
       "state": "partial",
-      "verifiedAt": "2026-12-29T06:13:46.533Z"
+      "verifiedAt": "2026-12-29T06:48:00.063Z"
     },
     "litellm": {
       "changedAt": "2026-12-29T05:51:39.396Z",
       "contentHash": "949d04242e2cedee5979b4df2fc33697a8a8b3596a88b10a8aa30a40d50ecab6",
-      "fetchedAt": "2026-12-29T05:51:39.396Z",
+      "fetchedAt": "2026-12-29T06:47:48.651Z",
       "note": "7939 条（对话类 5442 条）；用作新模型的第三方佐证，以及 models.dev 缺项时的定价/上下文兜底",
       "ok": true,
       "requests": {
         "failed": 0,
         "fallback": 0,
         "missing": 0,
-        "network": 0,
-        "notModified": 1
+        "network": 1,
+        "notModified": 0
       },
-      "state": "not-modified",
-      "verifiedAt": "2026-12-29T06:13:27.731Z"
+      "state": "network",
+      "verifiedAt": "2026-12-29T06:47:48.651Z"
     },
     "livebench": {
       "changedAt": "2026-12-29T05:51:36.459Z",
       "contentHash": "e3aa2ef142015e516e85200b1c7b1438c01597325a0e26160ed057a6e5f05467",
-      "fetchedAt": "2026-12-29T05:51:36.459Z",
+      "fetchedAt": "2026-12-29T06:47:48.625Z",
       "note": "Apache-2.0。v1 采用 6 个同期 release（2026-06-25, 2026-01-08, 2025-12-23, 2025-11-25, 2025-05-30, 2025-04-25），跳过换代前 5 个；2.0 采用最新单期 2026-12-16（来源 livebench.ai/main.js，不跨期合并——相邻期 Coding 中位差 14 分）。",
       "ok": true,
       "requests": {
         "failed": 0,
         "fallback": 0,
         "missing": 0,
-        "network": 6,
-        "notModified": 21
+        "network": 27,
+        "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-29T06:13:29.076Z"
+      "verifiedAt": "2026-12-29T06:47:48.625Z"
     },
     "lmarena": {
       "changedAt": "2026-12-29T05:51:36.828Z",
       "contentHash": "b91e2a60a067bc40ff1240c21d946c434e83b2b8dcd1b37eee6d182f5df9ab2c",
-      "fetchedAt": "2026-12-29T06:13:28.775Z",
+      "fetchedAt": "2026-12-29T06:47:48.630Z",
       "note": "7/7 个分榜，共 377 条 Arena 分",
       "ok": true,
       "requests": {
@@ -2188,28 +2188,28 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-29T06:13:28.775Z"
+      "verifiedAt": "2026-12-29T06:47:48.630Z"
     },
     "models.dev": {
-      "changedAt": "2026-12-29T05:51:33.561Z",
-      "contentHash": "997f7fbe887f100b063357e49df4f26d4b78f017754cc927d64a7535018fa69f",
-      "fetchedAt": "2026-12-29T05:51:33.561Z",
+      "changedAt": "2026-12-29T06:47:47.557Z",
+      "contentHash": "2b742e98003048c087bb120c4d5ae9deeb8e6652130dfa2db3c0c7da61f97d18",
+      "fetchedAt": "2026-12-29T06:47:47.557Z",
       "note": "models.json 737 条；api.json 330 provider / 10883 条；benchmarks[] 1814 条，已拦截 AA 血缘 205 条，非编程口径跳过 952 条",
       "ok": true,
       "requests": {
         "failed": 0,
         "fallback": 0,
         "missing": 0,
-        "network": 0,
-        "notModified": 2
+        "network": 2,
+        "notModified": 0
       },
-      "state": "not-modified",
-      "verifiedAt": "2026-12-29T06:13:24.612Z"
+      "state": "network",
+      "verifiedAt": "2026-12-29T06:47:47.557Z"
     },
     "openrouter": {
-      "changedAt": "2026-12-29T06:04:36.553Z",
-      "contentHash": "c0b9d85400dc6be47b52a64147dfbdc7380e483cc0aad94d98981974eae2ac6e",
-      "fetchedAt": "2026-12-29T06:13:28.781Z",
+      "changedAt": "2026-12-29T06:47:48.064Z",
+      "contentHash": "94512a0009e172e173d4e514b8edcf78853f063300e22300d0adfd4cfd74a463",
+      "fetchedAt": "2026-12-29T06:47:48.064Z",
       "note": "491 条；已剔除 artificial_analysis 234 处（AA ToS 合规）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
@@ -2220,7 +2220,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-29T06:13:28.781Z"
+      "verifiedAt": "2026-12-29T06:47:48.064Z"
     },
     "override": {
       "fetchedAt": null,
@@ -2230,7 +2230,7 @@
     "vercel-gateway": {
       "changedAt": "2026-12-29T05:51:37.070Z",
       "contentHash": "690377ab898d98096e43f042c1bb7d64388927bb4dd77ba7b5f12e730f6183ac",
-      "fetchedAt": "2026-12-29T06:13:29.303Z",
+      "fetchedAt": "2026-12-29T06:47:48.124Z",
       "note": "574 条（language 331 条）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
@@ -2241,7 +2241,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-29T06:13:29.303Z"
+      "verifiedAt": "2026-12-29T06:47:48.124Z"
     }
   },
   "trainingCompute": {
