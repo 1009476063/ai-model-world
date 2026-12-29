@@ -1,4 +1,5 @@
 import { canonicalVendorId, profileFor, VENDOR_REGISTRY } from '@/data/vendor-registry';
+import { percentileIn, rankByEci, textPrice } from './derive';
 import { buildChampions } from './champions';
 import { buildAptitudeScale, type AptitudeRow } from './aptitude';
 import { buildPersonaContext, personaFor } from './persona';
@@ -108,13 +109,9 @@ export interface UniverseMapModel {
   kind: ModelKind | 'unknown';
   eci: number | null;
   eciPercentile: number | null;
-  eciRank: number | null;
   influence: 1 | 2 | 3 | 4 | 5;
   price: number | null;
-  contextWindow: number | null;
   retired: boolean;
-  orbit: number;
-  angle: number;
   body: UniverseModel['body'];
   ring: UniverseModel['ring'];
   capabilities: string[];
@@ -132,16 +129,13 @@ export interface UniverseMapVendor {
   starName: string;
   coordinates: string;
   totalModels: number;
-  aliveModels: number;
-  /** Objects actually drawn on the map. Counts and search use the full `models[]`. */
-  representativeModels: UniverseMapModel[];
+  lead: boolean;
 }
 
 export interface UniverseMapData {
   generatedAt: string;
   vendors: UniverseMapVendor[];
   models: UniverseMapModel[];
-  stars: UniverseStar[];
 }
 
 function toMapModel(model: UniverseModel): UniverseMapModel {
@@ -152,13 +146,9 @@ function toMapModel(model: UniverseModel): UniverseMapModel {
     kind: model.kind,
     eci: model.eci,
     eciPercentile: model.eciPercentile,
-    eciRank: model.eciRank,
     influence: model.influence,
     price: model.price,
-    contextWindow: model.contextWindow,
     retired: model.retired,
-    orbit: model.orbit,
-    angle: model.angle,
     body: model.body,
     ring: model.ring,
     capabilities: model.capabilities,
@@ -179,11 +169,9 @@ export function buildUniverseMapData(data: UniverseData): UniverseMapData {
       starName: vendor.starName,
       coordinates: vendor.coordinates,
       totalModels: vendor.totalModels,
-      aliveModels: vendor.aliveModels,
-      representativeModels: vendor.representativeModels.map(toMapModel),
+      lead: LEAD_VENDORS.has(vendor.id),
     })),
     models: data.models.map(toMapModel),
-    stars: data.stars,
   };
 }
 
@@ -318,10 +306,10 @@ export function buildUniverseChampions(
   const vendorById = new Map(data.vendors.map((vendor) => [vendor.id, vendor]));
   const labels: Record<UniverseChampion['key'], string> = {
     smart: '最聪明',
-    code: '最会编程',
+    code: '第三方编程榜平均分位最高',
     value: '性价比最高',
-    cheap: '最便宜',
-    memory: '记性最好',
+    cheap: '有 ECI 的最低价',
+    memory: '有 ECI 的最长上下文',
     newest: '最新发布',
     east: '国内最强',
     open: '开源最强',
@@ -534,9 +522,9 @@ function leanUniverseModel(
     vendorId: model.vendorId,
     kind,
     eci: model.benchmarks.eci,
-    eciPercentile: percentile(model.benchmarks.eci),
+    eciPercentile: model.retiredAt ? null : percentile(model.benchmarks.eci),
     influence: influenceOf(model, maxContext),
-    price: model.pricing.outputPerMTok,
+    price: textPrice(model),
     contextWindow: model.contextWindow,
     retired: model.retiredAt != null,
     orbit: 22 + (index % 3) * 13,
@@ -569,24 +557,15 @@ export function buildUniverseData(snapshot: WorldSnapshot): UniverseData {
   }
   const maxContext = Math.max(1, ...snapshot.models.map((model) => model.contextWindow ?? 0));
   const scored = snapshot.models
+    .filter((model) => !model.retiredAt)
     .map((model) => model.benchmarks.eci)
     .filter((value): value is number => value != null)
     .sort((a, b) => a - b);
   const percentile = (value: number | null): number | null => {
     if (value == null || scored.length === 0) return null;
-    let lo = 0;
-    let hi = scored.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (scored[mid] < value) lo = mid + 1;
-      else hi = mid;
-    }
-    return Math.round((lo / scored.length) * 100);
+    return Math.round(percentileIn(scored, value) * 100);
   };
-  const ranked = snapshot.models
-    .filter((model) => !model.retiredAt && model.benchmarks.eci != null)
-    .sort((a, b) => b.benchmarks.eci! - a.benchmarks.eci!);
-  const rankOf = new Map(ranked.map((model, index) => [model.id, index + 1]));
+  const rankOf = rankByEci(snapshot.models);
 
   const universeModels: UniverseModel[] = [];
   const universeVendors: UniverseVendor[] = [];
@@ -670,5 +649,5 @@ export function buildUniverseData(snapshot: WorldSnapshot): UniverseData {
 
 export function formatUniverseMetric(value: number | null, suffix = ''): string {
   if (value == null) return '—';
-  return `${value.toFixed(value >= 10 ? 0 : 2)}${suffix}`;
+  return `${value.toFixed(2)}${suffix}`;
 }

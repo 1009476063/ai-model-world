@@ -54,7 +54,7 @@ export function UniverseVendorCatalog({ vendor }: { vendor: UniverseVendor }) {
       .map(([key, models]) => ({
         key,
         models,
-        total: models.length,
+        total: filtered.filter((model) => (model.releaseDate?.slice(0, 7) || 'unknown') === key).length,
       }));
   }, [filtered, limit]);
 
@@ -123,7 +123,7 @@ export function UniverseVendorCatalog({ vendor }: { vendor: UniverseVendor }) {
                       {model.retired ? ' · 已退役' : ''}
                     </small>
                   </span>
-                  <em>{model.eci == null ? '未测' : model.eci.toFixed(0)}</em>
+                  <em>{model.eci == null ? '未测' : model.eci.toFixed(2)}</em>
                 </Link>
               ))}
             </div>

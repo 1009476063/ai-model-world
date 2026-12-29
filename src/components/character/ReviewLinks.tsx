@@ -89,7 +89,7 @@ export function ReviewLinks({
           className={cls}
         >
           <DocIcon />
-          {dict.reviews.article}
+          {article.article ? dict.reviews.article : '浏览评测合集'}
         </a>
       )}
     </div>

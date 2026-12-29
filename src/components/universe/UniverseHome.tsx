@@ -2,13 +2,13 @@ import Link from 'next/link';
 import { UniverseNav } from '@/components/universe/UniverseNav';
 import { UniverseOverview } from '@/components/universe/UniverseOverview';
 import { UniverseDistricts } from '@/components/universe/UniverseDistricts';
-import { UniverseStarMap } from '@/components/universe/UniverseStarMap';
+import { UniverseMapLoader } from '@/components/universe/UniverseMapLoader';
+import { SnapshotStatus } from './SnapshotStatus';
 import {
   buildUniverseChampions,
   buildUniverseData,
   buildUniverseKindGroups,
   buildUniverseDistricts,
-  buildUniverseMapData,
 } from '@/lib/universe';
 import { loadSnapshot } from '@/lib/snapshot';
 import { vendorHref, UNIVERSE_ROUTES } from '@/lib/routes';
@@ -30,9 +30,6 @@ export function UniverseHome() {
   const champions = buildUniverseChampions(snapshot, data);
   const kinds = buildUniverseKindGroups(data);
   const districts = buildUniverseDistricts(snapshot, data);
-  // 星图是唯一进客户端的组件，喂给它一份精简载荷，而不是整份 UniverseData
-  const mapData = buildUniverseMapData(data);
-  const date = new Date(snapshot.generatedAt);
 
   return (
     <main className="universe-page">
@@ -45,7 +42,7 @@ export function UniverseHome() {
             把厂商看作星系，把模型看作天体。亮度来自 ECI，大小来自综合影响力，颜色来自厂商，环系记录能力类型。
           </p>
           <div className="universe-hero-meta">
-            <span>数据更新于 {date.getUTCMonth() + 1} 月 {date.getUTCDate()} 日</span>
+            <a href="#universe-map">进入交互星图 ↓</a>
             <span>{data.vendors.length} 个星系</span>
             <span>{data.models.length} 个天体档案</span>
           </div>
@@ -58,20 +55,21 @@ export function UniverseHome() {
           <span className="orbit-label orbit-label-two">E / 02</span>
         </div>
       </section>
+      <SnapshotStatus generatedAt={snapshot.generatedAt} partialSources={Object.entries(snapshot.sources).filter(([, status]) => !status.ok).map(([source]) => source)} />
 
       <UniverseOverview champions={champions} kinds={kinds} />
 
       <UniverseDistricts districts={districts} />
 
-      <section className="universe-map-section" aria-labelledby="universe-map-title">
+      <section id="universe-map" className="universe-map-section" aria-labelledby="universe-map-title">
         <div className="universe-section-head">
           <div>
             <p className="universe-kicker">INTERACTIVE STAR MAP</p>
             <h2 id="universe-map-title">模型星图</h2>
           </div>
-          <p>缩放星图，选择天体，进入厂商星系。</p>
+          <p>点击星球进入厂商星系，点击环绕的光点查看模型。放大后可拖动星图。</p>
         </div>
-        <UniverseStarMap data={mapData} />
+        <UniverseMapLoader generatedAt={data.generatedAt} />
       </section>
 
       <section className="universe-vendor-section" aria-labelledby="universe-vendor-title">
@@ -80,7 +78,7 @@ export function UniverseHome() {
             <p className="universe-kicker">OBSERVED SYSTEMS</p>
             <h2 id="universe-vendor-title">厂商星系</h2>
           </div>
-          <p>五家主星系保持固定坐标，其余厂商组成外围观测带。</p>
+          <p>浏览全部厂商及在役模型数量。</p>
         </div>
         <div className="universe-vendor-list">
           {data.vendors.map((vendor, index) => (

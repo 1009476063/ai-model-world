@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { VendorCrest } from '@/components/character/VendorCrest';
 import { runSearch, type SearchIndex, type SearchResult } from '@/lib/search';
 import { DEFAULT_LANG, getDict } from '@/lib/i18n';
-import { asset } from '@/lib/asset';
+import { cachedIndex, loadIndex } from '@/lib/search-loader';
 
 /**
  * 全站搜索框。放在导航条里，每一页都在。
@@ -27,23 +27,9 @@ import { asset } from '@/lib/asset';
  * 是**中间态**：拼音输入法每敲一个字母都会触发 input 事件，不防抖的话结果面板
  * 会在「z / zh / zhi / zhip…」之间疯狂重排，读者眼里就是一片乱跳。
  */
-const DEBOUNCE_MS = 140;
+
 
 /** 索引在模块作用域缓存：跨页面导航时 React 树会重建，但模块不会 */
-let cachedIndex: SearchIndex | null = null;
-let inflight: Promise<SearchIndex | null> | null = null;
-
-function loadIndex(): Promise<SearchIndex | null> {
-  if (cachedIndex) return Promise.resolve(cachedIndex);
-  inflight ??= fetch(asset('/search-index.json'))
-    .then((r) => (r.ok ? (r.json() as Promise<SearchIndex>) : null))
-    .then((i) => {
-      cachedIndex = i;
-      return i;
-    })
-    .catch(() => null);
-  return inflight;
-}
 
 interface Row {
   key: string;
@@ -94,7 +80,7 @@ function toRows(r: SearchResult, dict: ReturnType<typeof getDict>): Row[] {
       href: m.href,
       title: m.model.n,
       note: `${m.vendor.n} · ${kind}${m.model.x ? ' · 已退役' : ''}`,
-      tail: m.model.r != null ? `智力 #${m.model.r}` : undefined,
+      tail: m.model.r != null ? `在役智力 #${m.model.r}` : undefined,
       crest: { motif: m.vendor.m, accent: m.vendor.a },
       group: i === 0 ? '模型' : undefined,
     });
@@ -105,6 +91,7 @@ function toRows(r: SearchResult, dict: ReturnType<typeof getDict>): Row[] {
 
 export function GlobalSearch() {
   const dict = getDict(DEFAULT_LANG);
+  const [failed, setFailed] = useState(false);
   const [index, setIndex] = useState<SearchIndex | null>(cachedIndex);
   const [q, setQ] = useState('');
   /** 真正拿去查的关键词，比 q 慢半拍 */
@@ -117,25 +104,24 @@ export function GlobalSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const warm = useCallback(() => {
-    if (cachedIndex) return;
-    void loadIndex().then(setIndex);
+    void loadIndex().then((value) => { setIndex(value); setFailed(value == null); });
   }, []);
 
   // 防抖。setState 在 timeout 回调里，不是同步落在 effect 体内
   useEffect(() => {
     if (composing) return;
-    const t = setTimeout(() => setTerm(q), DEBOUNCE_MS);
+    const t = setTimeout(() => setTerm(q), 140);
     return () => clearTimeout(t);
   }, [q, composing]);
 
-  const result = useMemo(() => runSearch(index, term), [index, term]);
+  const result = useMemo(() => runSearch(index, q), [index, q]);
   const rows = useMemo(() => toRows(result, dict), [result, dict]);
   const hasRows = rows.length > 0;
   // 改关键词时 onChange 会把游标归零；这里再夹一次，防止索引刚加载完导致行数变少
   const active = Math.min(cursor, Math.max(0, rows.length - 1));
   /** 已经敲了新字但还没到防抖点。此时旧结果继续挂着，就是不能说「没有匹配」 */
   const pending = term.trim() !== q.trim();
-  const allHref = `/leaderboard/all/?q=${encodeURIComponent(q.trim())}`;
+  const allHref = `/leaderboard/all/?retired=1&q=${encodeURIComponent(q.trim())}`;
 
   // 点框外收起。用 pointerdown 而不是 click，否则点结果行时会先收起再丢掉这一下点击
   useEffect(() => {
@@ -167,6 +153,7 @@ export function GlobalSearch() {
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (composing || e.nativeEvent.isComposing) return;
     if (e.key === 'Escape') {
       setOpen(false);
       inputRef.current?.blur();
@@ -234,7 +221,7 @@ export function GlobalSearch() {
           role="listbox"
           className="pixel-panel-dark absolute left-0 top-full z-50 mt-1 max-h-[70vh] w-full overflow-y-auto p-1 text-left sm:left-auto sm:right-0 sm:w-[26rem]"
         >
-          {!index && <div className="px-2 py-3 text-[13px] text-[var(--color-ghost)]">正在载入索引…</div>}
+          {!index && <div className="px-2 py-3 text-[13px] text-[var(--color-ghost)]">{failed ? '索引加载失败' : '正在载入索引…'} {failed && <button type="button" onClick={warm}>重试</button>}</div>}
 
           {index && !hasRows && pending && (
             <div className="px-2 py-3 text-[13px] text-[var(--color-ghost)]">搜索中…</div>

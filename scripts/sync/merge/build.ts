@@ -50,6 +50,7 @@ import type {
   BenchmarkScore,
   Modality,
   ModelRecord,
+  ModelAlias,
   SourceId,
   Vendor,
   WorldSnapshot,
@@ -138,6 +139,8 @@ export interface TrainingComputeCoverage {
 }
 
 export interface BuildOutput {
+  aliases: ModelAlias[];
+  changes: { retired: string[]; resurrected: string[]; renamed: ModelAlias[] };
   models: ModelRecord[];
   vendors: Vendor[];
   /** 本快照涉及的全部榜单元信息，只列至少有一个模型命中的 */
@@ -234,6 +237,12 @@ export function stripServiceTierSuffix(modelSlug: string): string | null {
   return null;
 }
 
+export function modelMergeKey(vendorId: string, idOrSlug: string): string {
+  const slash = idOrSlug.indexOf('/');
+  const slug = slash >= 0 ? idOrSlug.slice(slash + 1) : idOrSlug;
+  return `${vendorId}|${alnum(slug)}`;
+}
+
 export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
   const {
     runIso,
@@ -251,6 +260,13 @@ export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
   } = input;
 
   const prevModels = new Map((previous?.models ?? []).map((m) => [m.id, m]));
+  const prevByMergeKey = new Map<string, ModelRecord[]>();
+  for (const prev of previous?.models ?? []) {
+    const key = modelMergeKey(prev.vendorId, prev.id);
+    const list = prevByMergeKey.get(key) ?? [];
+    list.push(prev);
+    prevByMergeKey.set(key, list);
+  }
 
   // ── 1. 组装模型全集 ────────────────────────────────────────────────
   // 各源的分隔符习惯不同：models.dev 写 `seed-1-6-flash`、OpenRouter 写 `seed-1.6-flash`、
@@ -259,7 +275,7 @@ export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
   // 再宽一点（比如连 -instruct / -2507 后缀一起剥）就会把 models.dev 里本就并列的两个模型合成一个。
   const candidates = new Map<string, Candidate>();
   const keyToId = new Map<string, string>();
-  const mergeKey = (vendorId: string, modelSlug: string) => `${vendorId}|${alnum(modelSlug)}`;
+  const mergeKey = (vendorId: string, modelSlug: string) => modelMergeKey(vendorId, modelSlug);
 
   const ensure = (id: string, vendorId: string, modelSlug: string): Candidate => {
     const key = mergeKey(vendorId, modelSlug);
@@ -413,9 +429,13 @@ export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
       liveBenchUnmatchedNames.push(slug);
       continue;
     }
-    // 多个上游名字归到同一个模型时（`kimi-k2` 与 `kimi-k2-instruct`），
-    // 先到先得；上游遍历顺序由 Map 插入顺序决定，而那是 release 降序，即优先最新。
-    if (!liveBenchByModelId.has(id)) liveBenchByModelId.set(id, scores);
+    // 多个上游名字归到同一个模型时（例如 v1 的 `claude-opus-5-5` 与 v2 的 `claude-opus-5.5`），
+    // 按 league 去重合并，避免后一个名字覆盖或丢失整个 2.0 维度；同 league 先到先得（优先最新 release）。
+    const merged = liveBenchByModelId.get(id) ?? [];
+    for (const s of scores) {
+      if (!merged.some((e) => e.league === s.league)) merged.push(s);
+    }
+    liveBenchByModelId.set(id, merged);
   }
 
   /** 竞技场分的索引与命中记录，后者用于同步报告里的覆盖统计 */
@@ -744,6 +764,7 @@ export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
       });
     }
     for (const entry of liveBenchByModelId.get(c.id) ?? []) {
+      if (!entry.coding) continue;
       pushCoding({
         league: entry.league,
         score: entry.score,
@@ -751,7 +772,7 @@ export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
         attribution: 'third-party',
         /*
          * 注意这个分数是管线算出来的：上游 CSV 是按 task 的宽表，
-         * `livebench_coding` 是按 categories 分组取的算术平均，那个数字在上游并不存在。
+         * `livebench_coding` 等是按 categories 分组取的算术平均。
          * 尽管如此仍署名 'livebench' 而不是 'derived'——读者要知道的是
          * 「这来自 LiveBench」，均分是我们的呈现方式而不是另一个数据源。
          * 具体 release 的榜单页由 sourceUrl 承载。
@@ -833,6 +854,17 @@ export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
         sourceUrl: entry.sourceUrl,
       });
     }
+    for (const entry of liveBenchByModelId.get(c.id) ?? []) {
+      if (entry.coding) continue;
+      pushScore({
+        league: entry.league,
+        score: entry.score,
+        unit: 'pct',
+        attribution: 'third-party',
+        source: 'livebench',
+        sourceUrl: entry.sourceUrl,
+      });
+    }
     /*
      * LMArena 的竞技场分。它是站内图像与视频生成模型**唯一**的成绩来源，
      * 其余类型的模型拿它当补充（人类偏好，与学术评测各说各话，所以各自成榜）。
@@ -869,8 +901,23 @@ export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
 
     // 能走到这里说明模型至少还在一个上游列表里，所以一定是存活的。
     // 真正的退役判定在下面的「上一轮有、这一轮全没有」循环里。
-    const prev = prevModels.get(c.id);
-    if (prev?.retiredAt) resurrected += 1;
+    // 查找历史记录时同时按字面 id 与 mergeKey 匹配：如果模型曾以 OpenRouter 的点号写法
+    // （anthropic/claude-mythos-5.2）先进快照，后来被 models.dev 以连字符写法
+    // （anthropic/claude-mythos-5-2）收录，它仍是同一个实体，不能丢掉 firstSeenAt。
+    // 若旧快照曾残留假退役分身（同键一条存活、一条误退役），只在全为退役态时才计 resurrected。
+    const prevExact = prevModels.get(c.id);
+    const prevGroup = prevByMergeKey.get(mergeKey(c.vendorId, c.modelSlug)) ?? [];
+    const prevMatches = prevExact
+      ? [prevExact, ...prevGroup.filter((p) => p.id !== prevExact.id)]
+      : prevGroup;
+    if (prevMatches.length > 0 && prevMatches.every((p) => p.retiredAt !== null)) {
+      resurrected += 1;
+    }
+    const firstSeenAt =
+      prevMatches
+        .map((p) => p.firstSeenAt)
+        .filter((t): t is string => Boolean(t))
+        .sort()[0] ?? runIso;
 
     const name = md?.name?.trim() || displayNameFromSlug(c.modelSlug);
     provenance.name = md ? 'models.dev' : 'derived';
@@ -915,15 +962,33 @@ export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
       scores,
       trainingComputeFlop,
       provenance,
-      firstSeenAt: prev?.firstSeenAt ?? runIso,
+      firstSeenAt,
     });
   }
 
-  // 上一轮存在、这一轮上游全都没有的模型：保留在快照里并标记退役（角色转幽灵态）
+  // 上一轮存在、这一轮上游全都没有的模型：保留在快照里并标记退役（角色转幽灵态）。
+  // 判断「还在不在」必须同时看字面 id 与 mergeKey：
+  // 跨源规范 id 迁移（例如 OpenRouter 的 anthropic/claude-mythos-5.2 被 models.dev 的
+  // anthropic/claude-mythos-5-2 接管）不是退役；只按 prev.id 查会凭空造出一个退役幽灵分身，
+  // 而且两者的 toSlug() 相同，会直接撞死在 validateSnapshot 的 slug 唯一性校验上。
   let retiredThisRun = 0;
-  for (const prev of prevModels.values()) {
-    if (candidates.has(prev.id)) continue;
-    retiredThisRun += 1;
+  const seenRetiredKeys = new Set<string>();
+  const migratedAliases: string[] = [];
+  const renamed: ModelAlias[] = [];
+  const retired: string[] = [];
+  for (const prev of [...prevModels.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+    const prevKey = modelMergeKey(prev.vendorId, prev.id);
+    const activeId = keyToId.get(prevKey);
+    if (candidates.has(prev.id) || activeId) {
+      if (activeId && activeId !== prev.id) {
+        migratedAliases.push(`${prev.id} → ${activeId}`);
+        renamed.push({ fromId: prev.id, fromSlug: prev.slug, toId: activeId, toSlug: toSlug(activeId) });
+      }
+      continue;
+    }
+    if (seenRetiredKeys.has(prevKey)) continue;
+    seenRetiredKeys.add(prevKey);
+    if (!prev.retiredAt) { retiredThisRun += 1; retired.push(prev.id); }
     models.push({
       ...prev,
       // 幽灵是从上一份快照原样搬过来的，而上一份快照里可能压根没有 coding 字段
@@ -938,8 +1003,16 @@ export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
       provenance: { ...prev.provenance, retiredAt: 'derived' },
     });
   }
+  if (migratedAliases.length > 0) {
+    log.info(`已合并跨源改名的历史条目（${migratedAliases.length}）：${migratedAliases.join(' · ')}`);
+  }
 
   models.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const currentByKey = new Map(models.map((model) => [modelMergeKey(model.vendorId, model.id), model]));
+  const aliases = [...(previous?.aliases ?? []), ...renamed].map((alias) => {
+    const target = currentByKey.get(modelMergeKey(alias.toId.split('/')[0], alias.toId));
+    return target ? { ...alias, toId: target.id, toSlug: target.slug } : alias;
+  }).filter((alias, index, all) => all.findIndex((item) => item.fromId === alias.fromId) === index);
 
   // ── 2b. 榜单元信息 ─────────────────────────────────────────────────
   // 只列至少有一个模型命中的 league。分四类来源：Epoch zip 里的（元信息直接透传）、
@@ -972,21 +1045,24 @@ export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
         };
       }
       const unit = leagueUnit.get(league) ?? 'pct';
+      const isLiveBenchV2 = league.startsWith('livebench_v2_');
       const isLiveBench = league.startsWith('livebench_');
       const isArena = league.startsWith('arena_');
       return {
         id: league,
         sourceFile: isArena
           ? 'huggingface.co/datasets/lmarena-ai/leaderboard-dataset'
-          : isLiveBench
-            ? 'livebench.ai/table_<release>.csv'
-            : 'models.dev/models.json#benchmarks[]',
+          : isLiveBenchV2
+            ? 'livebench.ai/data/<release>/table.csv'
+            : isLiveBench
+              ? 'livebench.ai/v1/table_<release>.csv'
+              : 'models.dev/models.json#benchmarks[]',
         scoreColumn: isArena ? 'rating' : isLiveBench ? 'categories 分组均值' : 'score',
         unit,
         // 上游没有元信息就是 null，不拿「百分数满分是 100」这类常识去填——前端按 unit 自己知道。
         randomBaseline: null,
         scoreCeiling: null,
-        releaseDate: null,
+        releaseDate: isLiveBenchV2 ? livebench.v2ReleaseUsed : null,
         supersededBy: null,
         inEci: false,
         models: leagueLanding[league],
@@ -1141,6 +1217,8 @@ export async function buildSnapshot(input: BuildInput): Promise<BuildOutput> {
       matchedModels: liveBenchByModelId.size,
       unmatchedSamples: liveBenchUnmatchedNames.sort().slice(0, 30),
     },
+    aliases,
+    changes: { retired, renamed, resurrected: models.filter((model) => !model.retiredAt && prevModels.get(model.id)?.retiredAt).map((model) => model.id) },
     stats: {
       fromModelsDev: promoted.filter((c) => c.inModelsDev).length,
       promotedDiscoveries: promoted.filter((c) => !c.inModelsDev).length,

@@ -14,16 +14,14 @@
  */
 
 import type { ModelRecord, Vendor } from './types';
-import { buildValueScore, daysSince, rankByEci } from './derive';
-import { formatCount } from './format';
+import { buildValueScore, daysSince, rankByEci, textPrice } from './derive';
+import { formatCount, formatPriceAmount } from './format';
 import { buildCodingConsensus } from './coding-consensus';
 
 /** 卡片上放不下「$0.10 / 百万 tokens」，用短写法 */
 function shortPrice(usd: number): string {
   // 像素字体下「0.080」的 8 和 0 几乎分不清，末尾补零只添乱：两位小数够用
-  if (usd < 1) return `$${usd.toFixed(2)}`;
-  if (usd < 10) return `$${usd.toFixed(1)}`;
-  return `$${Math.round(usd)}`;
+  return formatPriceAmount(usd);
 }
 
 export type ChampionKey =
@@ -49,12 +47,6 @@ export interface Champion {
 }
 
 /** 只把输出文本的模型算进价格比较；按张/按分钟计费的折算成 per-token 会得到假值 */
-function textPrice(m: ModelRecord): number | null {
-  if (!m.modalities.output.includes('text')) return null;
-  const p = m.pricing.outputPerMTok;
-  return p != null && p > 0 ? p : null;
-}
-
 function releaseTime(m: ModelRecord): number | null {
   if (!m.releaseDate) return null;
   const p = m.releaseDate.split('-').map(Number);

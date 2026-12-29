@@ -53,7 +53,7 @@ export function buildCompareData(snapshot: WorldSnapshot, spriteSlugs: ReadonlyS
       min: Math.min(...values),
       max: Math.max(...values),
       ceiling: m?.scoreCeiling ?? (unit === 'pct' ? 100 : null),
-      n: pool.length,
+      n: pool.filter((entry) => !entry.model.retiredAt).length,
       track: trackIdFor(pools, league, attribution),
     });
     for (const { model, score } of pool) {
@@ -62,7 +62,7 @@ export function buildCompareData(snapshot: WorldSnapshot, spriteSlugs: ReadonlyS
         idx,
         score.score,
         formatLeagueScore(league, score.score, unit),
-        rankInPool(pool, score.score, info.higherIsBetter).rank,
+        model.retiredAt ? null : rankInPool(pool, score.score, info.higherIsBetter).rank,
       ]);
       scoresOf.set(model.id, list);
     }
@@ -118,6 +118,7 @@ export function buildCompareData(snapshot: WorldSnapshot, spriteSlugs: ReadonlyS
       cutoff: m.knowledgeCutoff,
       ctx: m.contextWindow != null && m.contextWindow > 0 ? m.contextWindow : null,
       maxOut: m.maxOutput != null && m.maxOutput > 0 ? m.maxOutput : null,
+      textPricing: m.modalities.input.includes('text') && m.modalities.output.length === 1 && m.modalities.output[0] === 'text',
       priceIn: m.pricing.inputPerMTok,
       priceOut: m.pricing.outputPerMTok,
       priceCached: m.pricing.cachedInputPerMTok,
@@ -140,6 +141,7 @@ export function buildCompareData(snapshot: WorldSnapshot, spriteSlugs: ReadonlyS
   });
 
   return {
+    aliases: Object.fromEntries((snapshot.aliases ?? []).map((alias) => [alias.fromSlug, alias.toSlug])),
     generatedAt: snapshot.generatedAt,
     categories: BENCHMARK_CATEGORIES,
     vendors: vendorOut,

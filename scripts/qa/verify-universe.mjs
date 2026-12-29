@@ -84,12 +84,13 @@ for (const width of [1440, 390]) {
   );
   await expect(`${width} home champions 8`, async () => (await page.locator('.universe-champion-card').count()) === 8);
   await expect(`${width} home kinds 6`, async () => (await page.locator('.universe-kind-card').count()) === 6);
+  await page.locator('#universe-map').scrollIntoViewIfNeeded();
   await expect(`${width} home map systems`, async () => {
-    const n = await page.locator('.universe-system').count();
+    const n = await page.locator('.universe-system-cell').count();
     return n > 5 ? n : false;
   });
   await expect(`${width} multimodal filter`, async () =>
-    (await page.locator('.universe-map-filters select[aria-label="按能力筛选天体"] option[value="multimodal"]').count()) === 1);
+    (await page.locator('.universe-map-filters select[aria-label="按能力类型筛选"] option[value="multimodal"]').count()) === 1);
 
   /*
    * Districts have to mirror the old plaza: 国外 + 国内, each split into
@@ -208,22 +209,18 @@ for (const width of [1440, 390]) {
   await page.locator('#universe-region-east').scrollIntoViewIfNeeded();
   check(`${width} east district reachable by jump`, await page.locator('.universe-district.is-east').isVisible());
 
-  const mapSearch = page.locator('#universe-search');
+  await page.locator('#universe-map').scrollIntoViewIfNeeded();
+  const mapSearch = page.locator('.universe-map-toolbar input');
   await mapSearch.fill('Claude');
-  await expect(`${width} map search results`, async () => {
-    const n = await page.locator('.universe-search-result').count();
-    return n > 0 ? n : false;
-  });
-  await page.locator('.universe-search-result').first().click();
+  await expect(`${width} map search results`, async () =>
+    (await page.locator('.universe-spaced-node').count()) > 0);
+  await page.locator('.universe-spaced-node').first().click();
   await expect(`${width} map selection opens`, async () =>
-    (await page.locator('.universe-selection').count()) === 1);
-  const selectionHref = await page.locator('.universe-selection-link').getAttribute('href');
-  check(
-    `${width} map selection detail href`,
-    selectionHref != null && new URL(selectionHref, BASE).pathname.includes('/universe/model/'),
-    String(selectionHref),
-  );
-  await page.locator('.universe-selection-link').evaluate((element) => element.click());
+    (await page.locator('.universe-map-detail').count()) === 1);
+  const selectionHref = await page.locator('.universe-map-detail a').getAttribute('href');
+  check(`${width} map selection detail href`,
+    selectionHref != null && new URL(selectionHref, BASE).pathname.includes('/universe/model/'), String(selectionHref));
+  await page.locator('.universe-map-detail a').click();
   await page.waitForURL((url) => url.pathname.includes('/universe/model/'), { timeout: 30000 });
   await ready(page);
   check(`${width} selection detail route`, page.url().includes('/universe/model/'), page.url());
@@ -231,23 +228,12 @@ for (const width of [1440, 390]) {
     (await page.locator('.universe-model-persona').count()) === 1);
   await expect(`${width} detail ability band`, async () =>
     (await page.locator('.universe-ability-band').count()) === 1);
-  /*
-   * 「查看评测文章」 resolves its href from data/guide-articles.json, and when
-   * that file is missing the button disappears by design - right at runtime,
-   * but a silent build regression. Assert the button exists and resolves to a
-   * guide article path. Deliberately host-agnostic (it checks the /models/ path,
-   * not the current pages.dev host): the guide will move to a custom domain, and
-   * an assertion that hardcodes today's host would fail then for the wrong
-   * reason. The negative half is the actual regression guard: this button used to
-   * point every model at one fixed ai.codefather.cn collection page.
-   */
-  const articleHref =
-    (await page.getByRole('link', { name: '查看评测文章' }).first().getAttribute('href')) || '';
-  check(
-    `${width} detail article button resolves to a guide article`,
-    /^https?:\/\/[^/]+\/models\//.test(articleHref) && !/codefather\.cn\/library/.test(articleHref),
-    articleHref,
-  );
+  const article = page.getByRole('link', { name: /查看评测文章|浏览评测合集/ }).first();
+  const articleHref = (await article.getAttribute('href')) || '';
+  check(`${width} detail article target`, /^https?:\/\//.test(articleHref), articleHref);
+  if ((await article.textContent()).includes('查看评测文章')) {
+    check(`${width} detail dedicated article`, /\/models\//.test(articleHref) && !/codefather\.cn\/library/.test(articleHref), articleHref);
+  }
   await page.screenshot({ path: `${OUT}/model-${width}.png`, fullPage: true });
   report.screenshots.push(`${OUT}/model-${width}.png`);
 

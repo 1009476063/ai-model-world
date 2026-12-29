@@ -1,5 +1,6 @@
 import type { Modality } from '@/lib/types';
 import type { CmpBench, CmpModel, CompareData } from './types';
+import { formatPriceAmount } from '@/lib/format';
 
 /**
  * 对比页的全部判断逻辑，纯函数。
@@ -11,7 +12,7 @@ import type { CmpBench, CmpModel, CompareData } from './types';
 export interface H2HCell {
   score: number;
   text: string;
-  rank: number;
+  rank: number | null;
   /** 条形长度 0–1，已按「越高越好 / 越低越好」翻转 */
   frac: number;
 }
@@ -148,7 +149,7 @@ function short(n: number): string {
 }
 
 function usd(n: number): string {
-  return `$${n < 0.1 ? n.toFixed(3) : n < 10 ? +n.toFixed(2) : Math.round(n)}`;
+  return formatPriceAmount(n);
 }
 
 export interface Highlight {
@@ -196,9 +197,9 @@ export function highlightsFor(rows: H2HRow[], picked: CmpModel[], col: number): 
     const solo = rows
       .filter((r) => {
         const c = r.cells[col];
-        return c && r.present === 1 && !r.bench.superseded && r.bench.n >= 10 && c.rank <= 3;
+        return c && r.present === 1 && !r.bench.superseded && r.bench.n >= 10 && c.rank != null && c.rank <= 3;
       })
-      .sort((a, b) => a.cells[col]!.rank - b.cells[col]!.rank || b.bench.n - a.bench.n)
+      .sort((a, b) => (a.cells[col]!.rank ?? Infinity) - (b.cells[col]!.rank ?? Infinity) || b.bench.n - a.bench.n)
       .slice(0, 3 - benchWins.length);
     for (const r of solo) {
       const c = r.cells[col]!;
@@ -206,8 +207,8 @@ export function highlightsFor(rows: H2HRow[], picked: CmpModel[], col: number): 
     }
   }
 
-  const priced = others.filter((o) => o.priceOut != null && o.priceOut > 0);
-  if (me.priceOut != null && me.priceOut > 0 && priced.length > 0) {
+  const priced = others.filter((o) => o.textPricing && o.priceOut != null && o.priceOut > 0);
+  if (me.textPricing && me.priceOut != null && me.priceOut > 0 && priced.length > 0) {
     const next = Math.min(...priced.map((o) => o.priceOut!));
     if (next >= me.priceOut * 1.15) {
       const off = Math.round((1 - me.priceOut / next) * 100);

@@ -212,10 +212,10 @@ export function LeaderboardExplorer({
               当前筛选条件下没有模型在这条赛道上有成绩。未参赛不等于做不到——本站不会用估算值填空。
             </li>
           )}
-          {shown.map((e, i) => (
+          {shown.map((e) => (
             <Row
               key={e.m}
-              rank={i + 1}
+              rank={e.r}
               entry={e}
               data={data}
               routes={routes}
@@ -251,7 +251,7 @@ function Row({
   fraction,
   accent,
 }: {
-  rank: number;
+  rank: number | null;
   entry: LeanEntry;
   data: ExplorerData;
   routes: SiteRoutes;
@@ -262,16 +262,16 @@ function Row({
   const model = data.models[entry.m];
   const vendor = data.vendors.find((v) => v.id === model.vendor);
   const url = entry.u != null ? data.urls[entry.u] : null;
-  const medal = MEDAL[rank];
+  const medal = rank == null ? null : MEDAL[rank];
 
   return (
     <li className="universe-leaderboard-row flex items-center gap-2 py-1.5 sm:gap-3">
       <span
         className="font-pixel w-7 shrink-0 text-right text-[14px] leading-none"
         style={{ color: medal ?? 'var(--color-ghost)' }}
-        aria-label={`第 ${rank} 名`}
+        aria-label={rank == null ? '历史成绩' : `在役第 ${rank} 名`}
       >
-        {rank}
+        {rank ?? '历史'}
       </span>
       {universe ? (
         <UniverseSigil seed={model.vendor} accent={vendor?.accent ?? '#8a8a8a'} size={14} title={vendor?.nameZh} />

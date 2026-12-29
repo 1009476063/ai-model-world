@@ -932,6 +932,29 @@
     radial-gradient(circle at 50% 50%, rgb(23 42 60 / 0.42), transparent 60%);
 }
 
+.universe-paged-map { height: 580px; }
+.universe-map-scroll { position: relative; height: 100%; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
+.universe-system-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding: 30px 24px; }
+.universe-system-cell { min-width: 0; padding: 16px; border: 1px solid color-mix(in srgb, var(--system-accent) 25%, transparent); border-radius: 50% 30%; background: radial-gradient(ellipse, color-mix(in srgb, var(--system-accent) 12%, transparent), transparent 70%); }
+.universe-system-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; }
+.universe-system-heading small { width: 100%; font-size: 12px; color: var(--u-dim); }
+.universe-system-disc { width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0; background: radial-gradient(circle at 30% 25%, white, var(--system-accent) 35%, #102333 80%); }
+.universe-orbit-nodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; margin-top: 18px; }
+.universe-model-node.universe-spaced-node { position: relative; left: auto; top: auto; display: flex; align-items: center; flex-direction: column; gap: 8px; width: 100%; height: auto; min-height: 70px; transform: none; border-radius: 8px; padding: 6px; }
+.universe-spaced-node > span:last-child { position: static; max-width: 100%; overflow-wrap: anywhere; font-size: 12px; color: var(--u-ink); }
+.universe-map-matches { padding: 16px 20px; font-size: 14px; }
+.universe-map-matches > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
+.universe-map-matches a { overflow-wrap: anywhere; }
+.universe-map-detail { padding: 20px; font-size: 14px; }
+.universe-snapshot-status { display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 16px 24px; font-size: 14px; color: var(--u-dim); }
+.universe-snapshot-status.is-stale { color: #ffd79b; background: #3a2518; }
+@media (max-width: 640px) {
+  .universe-system-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 20px 12px; }
+  .universe-system-cell { padding: 10px; }
+  .universe-paged-map { height: 680px; }
+  .universe-orbit-nodes { grid-template-columns: minmax(0, 1fr); }
+}
+
 .universe-map::before {
   content: "";
   position: absolute;

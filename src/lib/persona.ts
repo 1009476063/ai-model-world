@@ -33,7 +33,7 @@
  */
 
 import type { ModelRecord, Vendor } from './types';
-import { bookshelfOf, buildPriceScale, buildValueScore, rankByEci, type PriceScale } from './derive';
+import { bookshelfOf, buildPriceScale, buildValueScore, rankByEci, textPrice, type PriceScale } from './derive';
 import { buildCodingConsensus, type CodingConsensus } from './coding-consensus';
 
 // ─── 维度 ─────────────────────────────────────────────────────
@@ -46,17 +46,6 @@ interface Dimension {
   value(m: ModelRecord): number | null;
   /** 值越大越好还是越小越好 */
   order: 'desc' | 'asc';
-}
-
-/**
- * 只把输出文本的模型算进价格排名。
- * 语音转写、图像生成这类按分钟或按张计费的，折算成 per-token 会得到接近 0 的假值，
- * 混进来会让「最便宜」这个结论出错。
- */
-function textPrice(m: ModelRecord): number | null {
-  if (!m.modalities.output.includes('text')) return null;
-  const p = m.pricing.outputPerMTok;
-  return p != null && p > 0 ? p : null;
 }
 
 /**
@@ -75,10 +64,10 @@ function dimensionsFor(
      * 编程用的是多榜共识分（见 coding-consensus.ts），不是单一榜单的原始分。
      * 单榜取最大值会把「最会写代码」颁给被测得最早的老模型——已经翻过一次车。
      */
-    { id: 'coding', superlative: '最会写代码', value: (m) => codingOf(m)?.score ?? null, order: 'desc' },
+    { id: 'coding', superlative: '第三方编程榜平均分位最高', value: (m) => codingOf(m)?.score ?? null, order: 'desc' },
     { id: 'memory', superlative: '记性最好', value: (m) => m.contextWindow, order: 'desc' },
     { id: 'value', superlative: '最划算', value: valueOf, order: 'desc' },
-    { id: 'cheap', superlative: '最便宜', value: textPrice, order: 'asc' },
+    { id: 'cheap', superlative: '文字输出单价最低', value: textPrice, order: 'asc' },
   ];
 }
 
@@ -93,7 +82,7 @@ interface Domain {
 
 /** 域顺序即宽窄：靠前的更宽，挑选时优先。 */
 const DOMAINS: Domain[] = [
-  { id: 'all', prefix: '全世界', member: () => true },
+  { id: 'all', prefix: '本站在役模型里', member: () => true },
   { id: 'open', prefix: '开源模型里', member: (m) => m.openWeights === true },
   { id: 'east', prefix: '国内厂商里', member: (_m, v) => v?.continent === 'east' },
   { id: 'west', prefix: '国外厂商里', member: (_m, v) => v?.continent === 'west' },
@@ -169,14 +158,9 @@ export function buildPersonaContext(models: ModelRecord[], vendors: Vendor[]): P
   const byId = new Map(vendors.map((v) => [v.id, v]));
   const vendorOf = (id: string) => byId.get(id);
 
-  // 十强名单：综合智力前 10。没有分数的模型不参与。
-  const topTen = new Set(
-    models
-      .filter((m) => m.benchmarks.eci != null)
-      .sort((a, b) => b.benchmarks.eci! - a.benchmarks.eci! || a.id.localeCompare(b.id))
-      .slice(0, TOP10)
-      .map((m) => m.id),
-  );
+  const active = models.filter((m) => !m.retiredAt);
+  const ranks = rankByEci(active);
+  const topTen = new Set([...ranks].filter(([, rank]) => rank <= TOP10).map(([id]) => id));
 
   const dimensions = dimensionsFor(buildValueScore(models), buildCodingConsensus(models));
   const champions = new Map<string, string>();
@@ -187,7 +171,7 @@ export function buildPersonaContext(models: ModelRecord[], vendors: Vendor[]): P
       domain.id === 'top10'
         ? (m: ModelRecord) => topTen.has(m.id)
         : (m: ModelRecord) => domain.member(m, vendorOf(m.vendorId));
-    const members = models.filter(isMember);
+    const members = active.filter(isMember);
     domainSize.set(domain.id, members.length);
     if (members.length < MIN_DOMAIN_SIZE) continue;
 
@@ -209,9 +193,9 @@ export function buildPersonaContext(models: ModelRecord[], vendors: Vendor[]): P
     champions,
     domainSize,
     dimensions,
-    priceScale: buildPriceScale(models),
+    priceScale: buildPriceScale(active.filter((m) => textPrice(m) != null)),
     vendorOf,
-    ranks: rankByEci(models.filter((m) => !m.retiredAt)),
+    ranks,
   };
 }
 
@@ -229,7 +213,7 @@ export function buildPersonaContext(models: ModelRecord[], vendors: Vendor[]): P
 function positioning(model: ModelRecord, ctx: PersonaContext): string | null {
   const bits: string[] = [];
 
-  const priceTier = ctx.priceScale.tierOf(model.pricing.outputPerMTok);
+  const priceTier = ctx.priceScale.tierOf(textPrice(model));
   if (priceTier != null) bits.push(PRICE_WORDS[priceTier - 1]);
 
   const rank = ctx.ranks.get(model.id);
@@ -239,7 +223,7 @@ function positioning(model: ModelRecord, ctx: PersonaContext): string | null {
     if (model.modalities.input.includes('image')) extra.push('会看图');
     else if (model.capabilities.reasoning === true) extra.push('会深思');
     const tail = extra.length > 0 ? `，${extra.join('、')}` : '';
-    return `综合智力全球第 ${rank}${tail}`;
+    return `综合智力在役第 ${rank}${tail}`;
   }
 
   const shelf = bookshelfOf(model);
@@ -260,6 +244,7 @@ function positioning(model: ModelRecord, ctx: PersonaContext): string | null {
  * 一级是限定域最高级，二级是定位式描述，三级老实承认资料不足。
  */
 export function personaFor(model: ModelRecord, ctx: PersonaContext): string {
+  if (model.retiredAt) return '已退役，保留历史规格与评测记录';
   for (const dim of ctx.dimensions) {
     for (const domain of DOMAINS) {
       if ((ctx.domainSize.get(domain.id) ?? 0) < MIN_DOMAIN_SIZE) continue;

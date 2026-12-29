@@ -28,6 +28,7 @@ import { ModelPicker } from './ModelPicker';
 import { MAX_PICK, writePicked } from './storage';
 import type { CmpModel, CompareData } from './types';
 import { modelHref, WORLD_ROUTES, type SiteRoutes } from '@/lib/routes';
+import { formatPriceAmount } from '@/lib/format';
 
 /**
  * 模型对比页的交互层。
@@ -50,7 +51,7 @@ const MIN_CONTESTED = 3;
 function usd(n: number | null): string | null {
   if (n == null) return null;
   if (n === 0) return '免费';
-  return `$${n < 0.1 ? n.toFixed(3) : n < 10 ? +n.toFixed(2) : Math.round(n)}`;
+  return formatPriceAmount(n);
 }
 
 function tokens(n: number | null): string | null {
@@ -93,8 +94,8 @@ const SPECS: SpecDef[] = [
   { label: '类型', text: (m) => (m.kind ? `${dict.kind.label[m.kind]}模型` : null) },
   { label: '上下文窗口', text: (m) => tokens(m.ctx), value: (m) => m.ctx, better: 'high' },
   { label: '单次最多输出', text: (m) => tokens(m.maxOut), value: (m) => m.maxOut, better: 'high' },
-  { label: '输入价 / 百万 tokens', text: (m) => usd(m.priceIn), value: (m) => m.priceIn, better: 'low' },
-  { label: '输出价 / 百万 tokens', text: (m) => usd(m.priceOut), value: (m) => m.priceOut, better: 'low' },
+  { label: '输入报价', text: (m) => m.priceIn == null ? null : `${usd(m.priceIn)}${m.textPricing ? ' / 百万 tokens' : '（计费单位待核）'}`, value: (m) => m.textPricing ? m.priceIn : null, better: 'low' },
+  { label: '输出报价', text: (m) => m.priceOut == null ? null : `${usd(m.priceOut)}${m.textPricing ? ' / 百万 tokens' : '（计费单位待核）'}`, value: (m) => m.textPricing ? m.priceOut : null, better: 'low' },
   { label: '缓存命中价', text: (m) => usd(m.priceCached), value: (m) => m.priceCached, better: 'low' },
   { label: '知识截止', text: (m) => cutoffText(m.cutoff), value: (m) => cutoffMonth(m.cutoff), better: 'high' },
   { label: '能读', text: (m) => (m.inputs.length ? m.inputs.map((x) => MOD_ZH[x]).join('、') : null) },
@@ -377,9 +378,9 @@ function ScoresBlock({
                         {/* 榜上不足 3 个模型时「#1/1」没有信息量，官方自报的新榜常常只有它自己 */}
                         <span
                           className="hidden w-14 shrink-0 text-right text-[11px] tabular-nums text-white/35 sm:inline"
-                          title={`在这个榜的 ${row.bench.n} 个模型里排第 ${c.rank}`}
+                          title={c.rank == null ? '历史成绩' : `在这个榜的 ${row.bench.n} 个在役模型里排第 ${c.rank}`}
                         >
-                          {row.bench.n >= 3 ? `#${c.rank}/${row.bench.n}` : ''}
+                          {c.rank == null ? '历史' : row.bench.n >= 3 ? `#${c.rank}/${row.bench.n}` : ''}
                         </span>
                       </>
                     ) : (
@@ -415,29 +416,39 @@ export function CompareView({
   const [params, update] = useUrlQuery();
   const [data, setData] = useState<CompareData | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [scope, setScope] = useState<'auto' | 'common' | 'all'>('auto');
 
   useEffect(() => {
     let alive = true;
-    fetch(dataUrl)
+    const controller = new AbortController();
+    fetch(dataUrl, { cache: 'no-cache', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]) })
       .then((r) => (r.ok ? (r.json() as Promise<CompareData>) : Promise.reject(new Error(String(r.status)))))
-      .then((d) => alive && setData(d))
+      .then((d) => {
+        if (!Array.isArray(d.models) || !Number.isFinite(Date.parse(d.generatedAt))) throw new Error('Invalid compare data');
+        if (alive) setData(d);
+      })
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
+      controller.abort();
     };
-  }, [dataUrl]);
+  }, [dataUrl, attempt]);
 
   const slugs = useMemo(() => {
-    const raw = (params?.get('m') ?? '').split(',').filter(Boolean);
+    const raw = (params?.get('m') ?? '').split(',').filter(Boolean).map((slug) => data?.aliases?.[slug] ?? slug);
     return [...new Set(raw)].slice(0, MAX_PICK);
-  }, [params]);
+  }, [params, data]);
 
   const bySlug = useMemo(() => new Map((data?.models ?? []).map((m) => [m.slug, m])), [data]);
   const picked = useMemo(
     () => slugs.map((s) => bySlug.get(s)).filter((m): m is CmpModel => m != null),
     [slugs, bySlug],
   );
+
+  useEffect(() => {
+    if (params && data) writePicked(slugs.filter((slug) => bySlug.has(slug)));
+  }, [params, data, slugs, bySlug]);
 
   const setSlugs = (next: string[]) => {
     update({ m: next.length ? next.join(',') : null });
@@ -458,7 +469,8 @@ export function CompareView({
   if (failed) {
     return (
       <div className="pixel-panel-dark mt-6 p-6 text-[14px] text-[var(--color-parchment)]">
-        对比数据没有加载成功，刷新一下试试。
+        对比数据没有加载成功。
+        <button type="button" onClick={() => { setFailed(false); setAttempt((value) => value + 1); }}>重新加载</button>
       </div>
     );
   }

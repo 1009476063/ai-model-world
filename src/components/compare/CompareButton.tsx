@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useSyncExternalStore } from 'react';
-import { COMPARE_STORAGE_KEY, MAX_PICK, parsePicked } from './storage';
+import { COMPARE_STORAGE_KEY, MAX_PICK, parsePicked, writePicked } from './storage';
 
 function VsIcon() {
   return (
@@ -16,7 +16,11 @@ function VsIcon() {
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener('storage', onChange);
-  return () => window.removeEventListener('storage', onChange);
+  window.addEventListener('compare-change', onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener('compare-change', onChange);
+  };
 }
 
 function snapshot(): string | null {
@@ -50,7 +54,7 @@ export function CompareButton({
   );
 
   return (
-    <Link href={`${compareBase}?m=${[...others, slug].join(',')}`} className={className}>
+    <Link href={`${compareBase}?m=${[...others, slug].join(',')}`} onClick={() => writePicked([...others, slug])} className={className}>
       <VsIcon />
       {others.length > 0 ? `和已选的 ${others.length} 个对比` : '加入对比'}
     </Link>

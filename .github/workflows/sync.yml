@@ -10,15 +10,15 @@ name: 同步模型数据
 
 on:
   schedule:
-    # 每 12 小时一次。上游 models.dev 的 CI 每小时第 17 分钟跑，我们错开到第 40 分钟，
+    # 每 12 小时一次。上游 models.dev 的 CI 每小时第 17 分钟跑，我们错开到第 43 分钟，
     # 这样抓到的总是它刚同步完的新数据。
     #
     # 从每小时改成每天两次，是因为模型发布本来就不是按小时发生的事，
     # 实测连着跑两次多数时候只有几个价格小数点在动。真要抢时效就手动触发
     # （Actions 页的 Run workflow，或者 gh workflow run sync.yml），一分钟就跑完。
     #
-    # GitHub 的 cron 走 UTC，这里的 01:40 与 13:40 对应北京时间的 09:40 与 21:40。
-    - cron: '40 1,13 * * *'
+    # GitHub 的 cron 走 UTC，01:43 与 13:43 对应北京时间的 09:43 与 21:43。
+    - cron: '43 1,13 * * *'
   workflow_dispatch:
 
 # 只申请所需的最小权限：contents 用于提交快照，issues 用于同步失败时开 issue 留痕
@@ -33,7 +33,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v7
@@ -57,6 +57,13 @@ jobs:
       # 都会拒绝写入并以非零退出码结束，此时旧快照原封不动地保留。
       - name: 抓取并归一化
         run: npm run sync
+
+      - name: 检查回归与来源状态
+        id: source_health
+        run: |
+          npx tsx scripts/sync/selftest.ts
+          npx tsx scripts/qa/verify-reliability.ts
+          node -e "const fs=require('fs');const r=require('./data/sync-report.json');fs.appendFileSync(process.env.GITHUB_OUTPUT,'degraded='+Boolean(r.warnings?.length)+'\\n');fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## 模型数据同步\\n'+JSON.stringify({accepted:r.accepted,counts:r.counts,sources:r.sources,warnings:r.warnings},null,2));"
 
       - name: 提交快照
         run: |
@@ -82,6 +89,9 @@ jobs:
           git commit -m "chore(data): 同步模型快照 — ${summary}"
           git push
 
+      - name: 验证独立站实际发布版本
+        run: node scripts/qa/verify-published.mjs
+
       # 闸门拦截时留下证据，方便回溯是哪一次上游出了问题
       - name: 上传同步报告
         if: always()
@@ -98,7 +108,7 @@ jobs:
       # 找标题为「数据同步失败」且仍 open 的 issue：有就追加评论，没有就新建——
       # 连续失败不会刷出一堆 issue，修好之后手动关掉那一条即可。
       - name: 同步失败时开 issue
-        if: failure()
+        if: failure() || steps.source_health.outputs.degraded == 'true'
         uses: actions/github-script@v7
         with:
           script: |

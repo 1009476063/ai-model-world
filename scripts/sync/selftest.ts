@@ -28,7 +28,7 @@ import { stableStringify } from './lib/stable-json';
 import { normalizeLicense } from './merge/license';
 import { paramsFromSlug, resolveParams, synthesizeSizeTier } from './merge/params';
 import { arbitrateReleaseDate } from './merge/release-date';
-import { shouldPromoteDiscovery, stripServiceTierSuffix } from './merge/build';
+import { buildSnapshot, modelMergeKey, shouldPromoteDiscovery, stripServiceTierSuffix } from './merge/build';
 import {
   leagueIdFromFile,
   lookupEpochLeagueScores,
@@ -40,6 +40,7 @@ import { pickLiteLlmField } from './sources/litellm';
 import {
   categoryAverage,
   parseLiveBenchReleases,
+  parseLiveBenchV2Releases,
   stripLiveBenchEffort,
 } from './sources/livebench';
 import type { EpochAggregate, EpochResult } from './sources/types';
@@ -731,6 +732,17 @@ check(
   ['2024-07-26', '2025-04-25', '2026-06-25'],
 );
 check('上游改写法时返回空数组，交给兜底清单', parseLiveBenchReleases('nothing here'), []);
+check(
+  'LiveBench 2.0 release 数组可从前端 JS 自动抽出',
+  parseLiveBenchV2Releases('const Yt=["20261216","20261014","20261025","20261106"],Jt=Yt;'),
+  ['20261014', '20261025', '20261106', '20261216'],
+);
+check(
+  'LiveBench 2.0 过滤非法日期且忽略单个孤立数字',
+  parseLiveBenchV2Releases('const a=["20261399","20261014"];const b=["20261216"];'),
+  [],
+);
+check('LiveBench 2.0 无数组时返回空数组交给兜底', parseLiveBenchV2Releases('nothing here'), []);
 // CSV 是按 task 的宽表，分组平均要自己算；缺任何一个 task 就不给分——半个分组的平均没有意义。
 check(
   '分组平均',
@@ -1223,7 +1235,237 @@ check(
   1,
 );
 
+// ── 跨源规范 id 迁移与退役幽灵去重（2026-12-19 事故回归）──────────────────
+check(
+  '点号与连字符变体产出同一个合并键',
+  modelMergeKey('anthropic', 'anthropic/claude-mythos-5.2'),
+  modelMergeKey('anthropic', 'anthropic/claude-mythos-5-2'),
+);
+check(
+  '历史幽灵分身与存活模型产出同一个合并键',
+  modelMergeKey('alibaba', 'alibaba/qwen-2.5-72b-instruct'),
+  modelMergeKey('alibaba', 'alibaba/qwen2.5-72b-instruct'),
+);
+
+async function runAsyncChecks(): Promise<void> {
+  const emptyGateway = (): import('./sources/types').GatewayResult => ({
+    status: { ok: true, fetchedAt: null },
+    models: new Map(),
+    counts: {},
+  });
+  const registry: import('./merge/vendor-registry').LoadedRegistry = {
+    source: 'fallback',
+    entries: {},
+    fallbackMotif: 'wanderer',
+    continentForCountry: () => 'west',
+  };
+  const mdFact = (id: string, vendorId: string, modelSlug: string, name: string): import('./sources/types').ModelsDevFacts => ({
+    id,
+    rawId: id,
+    vendorId,
+    modelSlug,
+    name,
+    description: null,
+    family: null,
+    releaseDate: { iso: '2026-11-09', precision: 'day' },
+    lastUpdated: null,
+    knowledgeCutoff: null,
+    contextWindow: 200_000,
+    maxOutput: 16_000,
+    modalities: { input: ['text'], output: ['text'] },
+    toolCall: true,
+    reasoning: true,
+    structuredOutput: null,
+    openWeights: false,
+    licenseRaw: null,
+    hfRepos: [],
+  });
+
+  // 复现 2026-12-19 事故：旧快照里有 OpenRouter 先进来的 anthropic/claude-mythos-5.2，
+  // 这一轮 models.dev 以 anthropic/claude-mythos-5-2 收录同一模型；
+  // 同时旧快照里还残留一条历史假退役分身（alibaba/qwen-2.5-72b-instruct vs alibaba/qwen2.5-72b-instruct），
+  // 一条真正已退役、现以新分隔符回归的复活模型，以及一条真正从上游消失的模型。
+  const prevSnap = snapshot([
+    model({
+      id: 'anthropic/claude-mythos-5.2',
+      slug: 'anthropic-claude-mythos-5-2',
+      vendorId: 'anthropic',
+      firstSeenAt: '2026-11-10T00:00:00.000Z',
+    }),
+    model({
+      id: 'alibaba/qwen-2.5-72b-instruct',
+      slug: 'alibaba-qwen-2-5-72b-instruct',
+      vendorId: 'alibaba',
+      retiredAt: '2026-11-29',
+      firstSeenAt: '2025-01-01T00:00:00.000Z',
+    }),
+    model({
+      id: 'alibaba/qwen2.5-72b-instruct',
+      slug: 'alibaba-qwen2-5-72b-instruct',
+      vendorId: 'alibaba',
+      retiredAt: null,
+      firstSeenAt: '2026-11-29T00:00:00.000Z',
+    }),
+    model({
+      id: 'liquid/lfm-3-1.7b',
+      slug: 'liquid-lfm-3-1-7b',
+      vendorId: 'liquid',
+      retiredAt: '2026-12-07',
+      firstSeenAt: '2026-08-01T00:00:00.000Z',
+    }),
+    model({
+      id: 'openai/gpt-legacy',
+      slug: 'openai-gpt-legacy',
+      vendorId: 'openai',
+      retiredAt: null,
+      firstSeenAt: '2025-05-01T00:00:00.000Z',
+    }),
+  ]);
+
+  const built = await buildSnapshot({
+    runIso: '2026-12-20T01:40:00.000Z',
+    runDate: '2026-12-20',
+    modelsDev: {
+      status: { ok: true, fetchedAt: null },
+      facts: new Map([
+        ['anthropic/claude-mythos-5-2', mdFact('anthropic/claude-mythos-5-2', 'anthropic', 'claude-mythos-5-2', 'Claude Mythos 5.2')],
+        ['alibaba/qwen2.5-72b-instruct', mdFact('alibaba/qwen2.5-72b-instruct', 'alibaba', 'qwen2.5-72b-instruct', 'Qwen2.5 72B Instruct')],
+        ['liquid/lfm3-1.7b', mdFact('liquid/lfm3-1.7b', 'liquid', 'lfm3-1.7b', 'LFM3 1.7B')],
+      ]),
+      pricing: new Map(),
+      providers: new Map(),
+      vendorBenchmarks: new Map(),
+      apiModelKeys: new Set(),
+      counts: {
+        modelsJson: 3,
+        apiProviders: 0,
+        apiEntries: 0,
+        benchmarkEntries: 0,
+        benchmarkEntriesBlockedAA: 0,
+        benchmarkEntriesOffTopic: 0,
+        benchmarkModels: 0,
+        benchmarkLeagueModels: {},
+      },
+    },
+    epoch: epochFixture(),
+    openrouter: emptyGateway(),
+    vercel: emptyGateway(),
+    litellm: { status: { ok: true, fetchedAt: null }, bareSlugs: new Set(), byBareSlug: new Map(), counts: {} },
+    huggingface: { status: { ok: false, fetchedAt: null }, byModelId: new Map(), counts: {} },
+    livebench: {
+      status: { ok: true, fetchedAt: null },
+      byModel: new Map([
+        [
+          'claude-mythos-5-2',
+          [
+            {
+              league: 'livebench_coding',
+              score: 75,
+              coding: true,
+              release: '2026-06-25',
+              upstreamModel: 'claude-mythos-5-2',
+              sourceUrl: 'https://livebench.ai/#/release/2026-06-25',
+            },
+          ],
+        ],
+        [
+          'claude-mythos-5.2',
+          [
+            {
+              league: 'livebench_v2_coding',
+              score: 79.2,
+              coding: true,
+              release: '2026-12-16',
+              upstreamModel: 'claude-mythos-5.2',
+              sourceUrl: 'https://livebench.ai/#/release/2026-12-16',
+            },
+            {
+              league: 'livebench_v2_long_agentic',
+              score: 82.9,
+              coding: false,
+              release: '2026-12-16',
+              upstreamModel: 'claude-mythos-5.2',
+              sourceUrl: 'https://livebench.ai/#/release/2026-12-16',
+            },
+          ],
+        ],
+      ]),
+      counts: { livebench_coding: 1, livebench_v2_coding: 1, livebench_v2_long_agentic: 1 },
+      releasesUsed: ['2026-06-25'],
+      releasesSkipped: [],
+      releaseSource: 'test',
+      v2ReleaseUsed: '2026-12-16',
+      v2ReleaseSource: 'test',
+    },
+    lmarena: {
+      scores: [],
+      counts: {},
+      ok: true,
+      note: 'test',
+    },
+    registry,
+    previous: prevSnap,
+  });
+
+  const ids = built.models.map((m) => m.id);
+  check('跨源改名后不残留旧 id 退役幽灵', ids.includes('anthropic/claude-mythos-5.2'), false);
+  check('跨源改名后保留新规范 id', ids.includes('anthropic/claude-mythos-5-2'), true);
+  check(
+    '跨源改名后继承原来的 firstSeenAt',
+    built.models.find((m) => m.id === 'anthropic/claude-mythos-5-2')?.firstSeenAt,
+    '2026-11-10T00:00:00.000Z',
+  );
+  check('历史假退役分身被自动清理', ids.includes('alibaba/qwen-2.5-72b-instruct'), false);
+  check(
+    '合并历史分身时保留最早的 firstSeenAt',
+    built.models.find((m) => m.id === 'alibaba/qwen2.5-72b-instruct')?.firstSeenAt,
+    '2025-01-01T00:00:00.000Z',
+  );
+  check('真正已退役后以新分隔符回归计为复活', built.stats.resurrected, 1);
+  check('复活后不再残留旧 id 幽灵', ids.includes('liquid/lfm-3-1.7b'), false);
+  check(
+    '真正消失的模型仍保留并标为退役',
+    built.models.find((m) => m.id === 'openai/gpt-legacy')?.retiredAt,
+    '2026-12-20',
+  );
+  const builtSnap: WorldSnapshot = {
+    ...snapshot(built.models),
+    vendors: built.vendors,
+    benchmarks: built.benchmarks,
+  };
+  const mythos = built.models.find((m) => m.id === 'anthropic/claude-mythos-5-2');
+  check(
+    'LiveBench v1 与 2.0 分隔符不同时按 league 合并：coding[] 同时拿到两代编程分',
+    mythos?.coding.map((s) => s.league),
+    ['livebench_v2_coding', 'livebench_coding'],
+  );
+  check(
+    'LiveBench 2.0 非编程维度只进 scores[] 不进 coding[]',
+    mythos?.coding.some((s) => s.league === 'livebench_v2_long_agentic'),
+    false,
+  );
+  check(
+    'LiveBench 2.0 非编程维度完整进入 scores[]',
+    mythos?.scores?.find((s) => s.league === 'livebench_v2_long_agentic')?.score,
+    82.9,
+  );
+  check(
+    'LiveBench 2.0 榜单元信息带上真实 releaseDate',
+    built.benchmarks.find((b) => b.id === 'livebench_v2_coding')?.releaseDate,
+    '2026-12-16',
+  );
+  check('跨源改名后的完整快照通过合理性校验（零 slug 冲突）', validateSnapshot(builtSnap, null).failures, []);
+}
+
 // ── 汇总 ──────────────────────────────────────────────────────────────
-console.log(`\n自检完成：${passed} 项通过，${failures.length} 项失败`);
-for (const f of failures) console.error(`  ✗ ${f}`);
-process.exitCode = failures.length === 0 ? 0 : 1;
+runAsyncChecks().then(
+  () => {
+    console.log(`\n自检完成：${passed} 项通过，${failures.length} 项失败`);
+    for (const f of failures) console.error(`  ✗ ${f}`);
+    process.exitCode = failures.length === 0 ? 0 : 1;
+  },
+  (err: unknown) => {
+    console.error('自检运行异常：', err);
+    process.exitCode = 1;
+  },
+);

@@ -33,6 +33,7 @@ export interface LeanModel {
 }
 
 export interface LeanEntry {
+  r: number | null;
   /** 模型在 `models[]` 里的下标 */
   m: number;
   /** 排序与条形图用的原始值 */

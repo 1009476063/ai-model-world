@@ -92,7 +92,7 @@ function namingScore(id: string): number {
   return 0.5;
 }
 
-function percentileIn(sorted: number[], value: number): number {
+export function percentileIn(sorted: number[], value: number): number {
   if (sorted.length === 0) return 0.5;
   let lo = 0;
   let hi = sorted.length;
@@ -174,6 +174,17 @@ export function buildSizeScale(models: ModelRecord[]): SizeScale {
   };
 }
 
+/** 多种输出共用一个报价时无法识别单独的文本费率，语音转写也可能按时长计费。 */
+export function hasTextPricing(m: ModelRecord): boolean {
+  const { input, output } = m.modalities;
+  return input.includes('text') && output.length === 1 && output[0] === 'text';
+}
+
+export function textPrice(m: ModelRecord): number | null {
+  const price = m.pricing.outputPerMTok;
+  return hasTextPricing(m) && price != null && price > 0 && Number.isFinite(price) ? price : null;
+}
+
 // ─── 性价比 ───────────────────────────────────────────────────
 
 /**
@@ -193,23 +204,22 @@ export function buildSizeScale(models: ModelRecord[]): SizeScale {
  * 沿用全站的自校准：分位随当前人群变化，不写死任何绝对阈值。
  */
 export function buildValueScore(models: ModelRecord[]): (m: ModelRecord) => number | null {
-  const eciAsc = models
+  const active = models.filter((m) => !m.retiredAt);
+  const eciAsc = active
     .map((m) => m.benchmarks.eci)
     .filter((v): v is number => v != null)
     .sort((a, b) => a - b);
 
-  const priceAsc = models
-    .filter((m) => m.modalities.output.includes('text'))
-    .map((m) => m.pricing.outputPerMTok)
-    .filter((v): v is number => v != null && v > 0)
+  const priceAsc = active
+    .map(textPrice)
+    .filter((v): v is number => v != null)
     .map((v) => Math.log10(v))
     .sort((a, b) => a - b);
 
   return (m) => {
     const eci = m.benchmarks.eci;
-    const price = m.pricing.outputPerMTok;
-    if (eci == null || price == null || price <= 0) return null;
-    if (!m.modalities.output.includes('text')) return null;
+    const price = textPrice(m);
+    if (m.retiredAt || eci == null || price == null) return null;
     return percentileIn(eciAsc, eci) - percentileIn(priceAsc, Math.log10(price));
   };
 }
@@ -488,15 +498,32 @@ export function visualOf(
   };
 }
 
-/**
- * 按综合智力分给模型排名。没有分数的模型排名为 null——
- * 它们在广场上照常站着，只是没有冠冕，卡片上写「未参赛」。
- */
+/** 已按优劣排序的有效样本。同分并列，下一名跳过所有同分者（1、1、3）。 */
+export function competitionRanks(sorted: number[]): Map<number, number> {
+  const ranks = new Map<number, number>();
+  sorted.forEach((value, i) => {
+    if (!ranks.has(value)) ranks.set(value, i + 1);
+  });
+  return ranks;
+}
+
+/** 在役模型按原始值排名，缺成绩与退役档案保留空名次。 */
+export function rankActive(
+  models: ModelRecord[],
+  valueOf: (m: ModelRecord) => number | null,
+  order: 'asc' | 'desc' = 'desc',
+): Map<string, number> {
+  const rows = models.flatMap((m) => {
+    const value = m.retiredAt ? null : valueOf(m);
+    return value != null && Number.isFinite(value) ? [{ id: m.id, value }] : [];
+  });
+  rows.sort((a, b) => (order === 'desc' ? b.value - a.value : a.value - b.value) || a.id.localeCompare(b.id));
+  const ranks = competitionRanks(rows.map((row) => row.value));
+  return new Map(rows.map(({ id, value }) => [id, ranks.get(value)!]));
+}
+
 export function rankByEci(models: ModelRecord[]): Map<string, number> {
-  const scored = models
-    .filter((m) => m.benchmarks.eci != null)
-    .sort((a, b) => b.benchmarks.eci! - a.benchmarks.eci! || a.id.localeCompare(b.id));
-  return new Map(scored.map((m, i) => [m.id, i + 1]));
+  return rankActive(models, (m) => m.benchmarks?.eci);
 }
 
 // ─── 视觉层的稀有度裁剪 ───────────────────────────────────────

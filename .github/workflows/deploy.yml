@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
   workflow_run:
-    workflows: ["同步模型数据"]
+    workflows: ["同步模型数据", "更新模型指南与视频索引"]
     types: [completed]
   workflow_dispatch:
 

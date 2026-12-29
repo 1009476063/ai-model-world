@@ -38,6 +38,11 @@ out.before-*/
 
 # 搜索索引同理：由 data/models.json 确定性生成，约 52 KB，跟着 sprites 一起重做
 /public/search-index.json
+/public/universe-map.json
+/public/status.json
+/public/model/
+/public/universe/model/
+/public/_redirects
 
 # 上游原始快照。每次 npm run sync 都会整体重写（约 3 MB），提交进去等于给每一次
 # 自动同步都附带三兆的二进制改动。它只在「上游改了字段、想回放解析逻辑」时有用，

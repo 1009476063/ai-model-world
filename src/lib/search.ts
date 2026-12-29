@@ -19,6 +19,7 @@
 // 这个文件要能被 scripts/search-index 用 tsx 直接跑，所以一律写相对路径：
 // 构建脚本不走 Next 的 `@/` 别名解析。
 import { continentForCountry, profileFor } from '../data/vendor-registry';
+import { rankByEci } from './derive';
 import { kindOf, type ModelKind } from './kind';
 import type { Continent, WorldSnapshot } from './types';
 
@@ -83,11 +84,7 @@ export function buildSearchIndex(snapshot: WorldSnapshot): SearchIndex {
 
   const vendorIndex = new Map(vendorIds.map((id, i) => [id, i]));
 
-  // 名次跟排行榜一致：按 ECI 降序。这里只存名次不存分数，结果行上显示「综合智力第 N」
-  const ranked = snapshot.models
-    .filter((m) => !m.retiredAt && m.benchmarks?.eci != null)
-    .sort((a, b) => b.benchmarks.eci! - a.benchmarks.eci!);
-  const rankOf = new Map(ranked.map((m, i) => [m.id, i + 1]));
+  const rankOf = rankByEci(snapshot.models);
 
   const models: IndexModel[] = snapshot.models.map((m) => ({
     s: m.slug,
@@ -298,7 +295,7 @@ function conceptScore(keywords: readonly string[], token: string): number {
     if (kw === token) best = Math.max(best, 3);
     // 「多模」应该能命中「多模态」，但单个字母不该把整张词表点亮
     else if (token.length >= 2 && kw.startsWith(token)) best = Math.max(best, 2);
-    else if (kw.length >= 2 && token.includes(kw)) best = Math.max(best, 1);
+    else if (/[\u3400-\u9fff]/.test(kw) && kw.length >= 2 && token.includes(kw)) best = Math.max(best, 1);
   }
   return best;
 }
@@ -362,6 +359,11 @@ export function runSearch(index: SearchIndex | null, raw: string): SearchResult 
   let allUnderstood = tokens.length > 0;
 
   for (const t of tokens) {
+    const exactVendor = index.vendors.find((vendor) => fold(vendor.n) === t || fold(vendor.i) === t);
+    if (exactVendor && pickedVendor == null) {
+      pickedVendor = exactVendor;
+      continue;
+    }
     const c = bestBy(CONCEPTS, (x) => conceptScore(x.keywords, t));
     if (c && !picked.some((p) => p.dimension === c.item.dimension)) {
       picked.push(c.item);
@@ -444,7 +446,7 @@ export function runSearch(index: SearchIndex | null, raw: string): SearchResult 
   });
 
   return {
-    shortcuts: shortcuts.slice(0, 3),
+    shortcuts: modelHits.some((hit) => hit.score === 4) ? [] : shortcuts.slice(0, 3),
     vendors: vendorHits.slice(0, MAX_VENDORS).map((x) => x.hit),
     models: modelHits.slice(0, MAX_MODELS).map((x) => x.hit),
     modelTotal: modelHits.length,

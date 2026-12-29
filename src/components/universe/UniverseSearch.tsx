@@ -2,25 +2,11 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { asset } from '@/lib/asset';
+import { cachedIndex, loadIndex } from '@/lib/search-loader';
 import { getDict, DEFAULT_LANG } from '@/lib/i18n';
 import { modelHref, UNIVERSE_ROUTES, vendorHref } from '@/lib/routes';
 import { runSearch, type SearchIndex, type SearchResult } from '@/lib/search';
 
-let cachedIndex: SearchIndex | null = null;
-let inflight: Promise<SearchIndex | null> | null = null;
-
-function loadIndex(): Promise<SearchIndex | null> {
-  if (cachedIndex) return Promise.resolve(cachedIndex);
-  inflight ??= fetch(asset('/search-index.json'))
-    .then((response) => (response.ok ? (response.json() as Promise<SearchIndex>) : null))
-    .then((index) => {
-      cachedIndex = index;
-      return index;
-    })
-    .catch(() => null);
-  return inflight;
-}
 
 interface SearchRow {
   key: string;
@@ -72,7 +58,7 @@ function rowsOf(result: SearchResult): SearchRow[] {
       href: universeHref(`/model/${model.s}/`),
       title: model.n,
       note: `${vendor.n} · ${model.k ? dict.kind.label[model.k] : dict.kind.unknown}${model.x ? ' · 已退役' : ''}`,
-      tail: model.r == null ? undefined : `智力 #${model.r}`,
+      tail: model.r == null ? undefined : `在役智力 #${model.r}`,
       group: index === 0 ? '天体档案' : undefined,
     })),
   ];
@@ -91,6 +77,7 @@ function withGroups(rows: SearchRow[]): SearchRow[] {
 }
 
 export function UniverseSearch() {
+  const [failed, setFailed] = useState(false);
   const [index, setIndex] = useState<SearchIndex | null>(cachedIndex);
   const [query, setQuery] = useState('');
   const [term, setTerm] = useState('');
@@ -101,7 +88,7 @@ export function UniverseSearch() {
   const input = useRef<HTMLInputElement>(null);
 
   const warm = useCallback(() => {
-    if (!cachedIndex) void loadIndex().then(setIndex);
+    void loadIndex().then((value) => { setIndex(value); setFailed(value == null); });
   }, []);
 
   useEffect(() => {
@@ -119,11 +106,11 @@ export function UniverseSearch() {
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
 
-  const result = useMemo(() => runSearch(index, term), [index, term]);
+  const result = useMemo(() => runSearch(index, query), [index, query]);
   const rows = useMemo(() => withGroups(rowsOf(result)), [result]);
   const active = Math.min(cursor, Math.max(0, rows.length - 1));
   const pending = term.trim() !== query.trim();
-  const allHref = `${UNIVERSE_ROUTES.allModels}?q=${encodeURIComponent(query.trim())}`;
+  const allHref = `${UNIVERSE_ROUTES.allModels}?retired=1&q=${encodeURIComponent(query.trim())}`;
 
   const dismiss = () => {
     setOpen(false);
@@ -162,6 +149,7 @@ export function UniverseSearch() {
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={() => setComposing(false)}
           onKeyDown={(event) => {
+            if (composing || event.nativeEvent.isComposing) return;
             if (event.key === 'Escape') {
               setOpen(false);
               input.current?.blur();
@@ -194,7 +182,7 @@ export function UniverseSearch() {
 
       {open && query.trim() && (
         <div id="universe-global-results" role="listbox" className="universe-search-popover">
-          {!index && <p>正在载入星图索引…</p>}
+          {!index && <p>{failed ? '索引加载失败' : '正在载入星图索引…'} {failed && <button type="button" onClick={warm}>重试</button>}</p>}
           {index && rows.length === 0 && pending && <p>搜索中…</p>}
           {index && rows.length === 0 && !pending && (
             <p>

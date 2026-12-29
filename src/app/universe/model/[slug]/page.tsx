@@ -8,7 +8,7 @@ import { VideoList } from '@/components/character/VideoList';
 import { UniverseNav } from '@/components/universe/UniverseNav';
 import { UniverseOrb } from '@/components/universe/UniverseOrb';
 import { buildAptitudeScale } from '@/lib/aptitude';
-import { isSingleSource } from '@/lib/derive';
+import { hasTextPricing, isSingleSource } from '@/lib/derive';
 import { buildLineage } from '@/lib/lineage';
 import { kindOf } from '@/lib/kind';
 import { buildPersonaContext, contextAnchor, personaFor } from '@/lib/persona';
@@ -20,6 +20,7 @@ import {
   formatModalities,
   formatParams,
   formatPrice,
+  formatPriceAmount,
   formatScore,
 } from '@/lib/format';
 import { DEFAULT_LANG, getDict } from '@/lib/i18n';
@@ -111,13 +112,11 @@ export default async function UniverseModelPage({
           <p className="universe-model-persona">{persona}</p>
           <div className="universe-model-tags">
             <span>{kind ? dict.kind.label[kind] : dict.kind.unknown}</span>
-            {universeModel.capabilities.map((capability) => <span key={capability}>{capability}</span>)}
-            {model.openWeights === true && <span>开放权重</span>}
-            {model.retiredAt && <span>已退役</span>}
+            {[...new Set([...universeModel.capabilities, ...(model.openWeights === true ? ['开放权重'] : []), ...(model.retiredAt ? ['已退役'] : [])])].filter((capability) => capability !== (kind ? dict.kind.label[kind] : dict.kind.unknown)).map((capability) => <span key={capability}>{capability}</span>)}
           </div>
           <div className="universe-model-stats">
-            <div><small>ECI</small><strong>{formatUniverseMetric(model.benchmarks.eci)}</strong><span>{model.benchmarks.eci == null ? '暂无排名' : `全球第 ${universeModel.eciRank} 名`}</span></div>
-            <div><small>输出价格 / 1M tokens</small><strong>{model.pricing.outputPerMTok == null ? '—' : `$${model.pricing.outputPerMTok.toFixed(2)}`}</strong><span>按当前快照</span></div>
+            <div><small>ECI</small><strong>{formatUniverseMetric(model.benchmarks.eci)}</strong><span>{model.retiredAt ? '历史成绩 · 已退役' : universeModel.eciRank == null ? '暂无排名' : `在役 #${universeModel.eciRank} / ${universe.models.filter((entry) => entry.eciRank != null).length}`}</span></div>
+            <div><small>{hasTextPricing(model) ? '输出价格 / 百万 tokens' : '聚合服务报价'}</small><strong>{model.pricing.outputPerMTok == null ? '—' : formatPriceAmount(model.pricing.outputPerMTok)}</strong><span>{hasTextPricing(model) ? '按当前快照' : '计费单位待核'}</span></div>
             <div><small>上下文窗口</small><strong>{formatContext(model.contextWindow, lang)}</strong><span>标称上限</span></div>
             <div><small>发布</small><strong>{formatDate(model.releaseDate, model.releaseDatePrecision, lang)}</strong><span>精确到原始粒度</span></div>
           </div>
@@ -170,7 +169,7 @@ export default async function UniverseModelPage({
                 >
                   <small>{entry.releaseDate?.slice(0, 7).replace('-', '.') ?? '日期不详'}</small>
                   <strong>{entry.name}</strong>
-                  <span>{entry.benchmarks.eci == null ? '未参评' : `ECI ${entry.benchmarks.eci.toFixed(1)}`}</span>
+                  <span>{entry.benchmarks.eci == null ? '未参评' : `ECI ${entry.benchmarks.eci.toFixed(2)}`}</span>
                 </Link>
               </li>
             ))}
@@ -192,8 +191,8 @@ export default async function UniverseModelPage({
             <Row label={dict.attr.license} value={model.license ?? dict.unknown.noData} />
             <Row label={dict.attr.contextWindow} value={formatContext(model.contextWindow, lang)} />
             <Row label={dict.attr.maxOutput} value={formatCount(model.maxOutput) ?? dict.unknown.noData} />
-            <Row label={dict.attr.inputPrice} value={formatPrice(model.pricing.inputPerMTok, lang)} />
-            <Row label={dict.attr.outputPrice} value={formatPrice(model.pricing.outputPerMTok, lang)} />
+            <Row label={dict.attr.inputPrice} value={formatPrice(model.pricing.inputPerMTok, lang, hasTextPricing(model))} />
+            <Row label={dict.attr.outputPrice} value={formatPrice(model.pricing.outputPerMTok, lang, hasTextPricing(model))} />
             <Row label={dict.attr.kind} value={kind ? dict.kind.label[kind] : dict.kind.unknown} source={kind ? dict.kind.hint[kind] : undefined} />
             <Row label={dict.attr.modalities} value={`${formatModalities(model.modalities.input, lang)} → ${formatModalities(model.modalities.output, lang)}`} />
             <Row label={dict.attr.toolCall} value={formatBool(model.capabilities.toolCall, lang)} />
@@ -236,6 +235,7 @@ export default async function UniverseModelPage({
       {videos.videos.length > 0 && (
         <section className="universe-video-section">
           <VideoList
+            fetchedAt={videoLibrary.byModel[model.id]?.fetchedAt}
             videos={videos.videos}
             modelName={videos.queryName}
             keyword={videoLibrary.keyword}

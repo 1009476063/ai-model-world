@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { DEFAULT_LANG, getDict, htmlLang } from '@/lib/i18n';
 import { asset } from '@/lib/asset';
+import { Suspense } from 'react';
+import { QueryObserver } from '@/components/leaderboard/QueryObserver';
 
 const dict = getDict(DEFAULT_LANG);
 
@@ -36,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <style dangerouslySetInnerHTML={{ __html: fontFace }} />
       </head>
       <body className="min-h-full">
+        <Suspense fallback={null}><QueryObserver /></Suspense>
         {children}
       </body>
     </html>

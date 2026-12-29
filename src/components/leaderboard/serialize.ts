@@ -1,7 +1,7 @@
 import type { ModelRecord, WorldSnapshot } from '@/lib/types';
 import { continentForCountry, profileFor } from '@/data/vendor-registry';
 import { buildAptitudeScale } from '@/lib/aptitude';
-import { rankByEci } from '@/lib/derive';
+import { hasTextPricing, rankByEci } from '@/lib/derive';
 import { formatCount, formatDate, formatPrice } from '@/lib/format';
 import { DEFAULT_LANG } from '@/lib/i18n';
 import { kindOf } from '@/lib/kind';
@@ -75,7 +75,9 @@ export function serializeExplorer(snapshot: WorldSnapshot, tracks: Track[] = bui
       homepage: outbound(t.homepage),
       entries: t.entries.map((e) => {
         const u = urlOf(e.sourceUrl);
+        const rank = e.model.retiredAt ? null : 1 + t.entries.filter((other) => !other.model.retiredAt && (t.higherIsBetter ? other.value > e.value : other.value < e.value)).length;
         return {
+          r: rank,
           m: index.get(e.model.id)!,
           v: e.value,
           t: e.text,
@@ -106,7 +108,7 @@ export function serializeAllTable(snapshot: WorldSnapshot): AllTableData {
       ctx: m.contextWindow != null && m.contextWindow > 0 ? m.contextWindow : null,
       ctxText: m.contextWindow != null && m.contextWindow > 0 ? formatCount(m.contextWindow) : null,
       price: price != null && price > 0 ? price : null,
-      priceText: price != null && price > 0 ? formatPrice(price, DEFAULT_LANG).replace(' / 百万 tokens', '') : null,
+      priceText: price != null && price > 0 ? formatPrice(price, DEFAULT_LANG, hasTextPricing(m)).replace(' / 百万 tokens', '') : null,
       eci: m.benchmarks?.eci ?? null,
       eciRank: ranks.get(m.id) ?? null,
       code:

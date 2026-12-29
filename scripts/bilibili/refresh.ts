@@ -133,6 +133,7 @@ type SearchOutcome =
 async function search(keyword: string, cookie: string, page: number): Promise<SearchOutcome> {
   const url = `https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=${encodeURIComponent(keyword)}&page=${page}`;
   const res = await fetch(url, {
+    signal: AbortSignal.timeout(20000),
     headers: { 'User-Agent': UA, Referer: 'https://search.bilibili.com/', Cookie: cookie },
   });
   const text = await res.text();
@@ -141,7 +142,7 @@ async function search(keyword: string, cookie: string, page: number): Promise<Se
 
   const json = JSON.parse(text) as { code: number; message: string; data?: { result?: SearchItem[] } };
   if (json.code === -412 || json.code === -799) return { kind: 'banned', reason: `code=${json.code} ${json.message}` };
-  if (json.code !== 0) return { kind: 'empty' };
+  if (json.code !== 0) return { kind: 'banned', reason: `code=${json.code} ${json.message}` };
 
   const result = json.data?.result ?? [];
   return result.length === 0 ? { kind: 'empty' } : { kind: 'ok', items: result.map(toRecord) };
@@ -231,6 +232,7 @@ async function main() {
 
   let ok = 0;
   let empty = 0;
+  let interrupted = false;
   const now = new Date().toISOString();
 
   for (const [i, m] of todo.entries()) {
@@ -246,6 +248,7 @@ async function main() {
 
     const got = await gather(names, cookie);
     if (got.banned) {
+      interrupted = true;
       console.log(`[bilibili] 第 ${i + 1} 个（${m.name}）被风控：${got.banned}`);
       console.log('[bilibili] 停下，已抓到的部分保留，过一阵再跑一次即可接着抓');
       break;
@@ -269,6 +272,7 @@ async function main() {
   const withVideos = Object.values(lib.byModel).filter((e) => e.videos.length > 0).length;
   const total = Object.values(lib.byModel).reduce((n, e) => n + e.videos.length, 0);
   console.log(`[bilibili] 写入 data/bilibili.json：${withVideos} 个模型有视频，共 ${total} 条`);
+  if (interrupted) process.exitCode = 2;
 }
 
 main().catch((err) => {

@@ -472,6 +472,7 @@ export default async function ModelRoomPage({
 
         {/* B 站搜来的实测视频。没有命中时整节不渲染，名牌上那两个按钮仍通向 B 站搜索。 */}
         <VideoList
+          fetchedAt={videoLibrary.byModel[model.id]?.fetchedAt}
           videos={video.videos}
           modelName={video.queryName}
           keyword={videoLibrary.keyword}

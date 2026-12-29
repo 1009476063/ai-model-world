@@ -176,6 +176,32 @@ export function validateSnapshot(
   const warnings: string[] = [];
   const releaseDateConflicts: ValidationResult['releaseDateConflicts'] = [];
 
+  for (const source of ['models.dev', 'epoch.ai', 'openrouter', 'vercel-gateway', 'litellm', 'livebench'] as const) {
+    const status = next.sources[source];
+    if (status?.state && !status.ok) failures.push(`关键来源 ${source} 未完整验证：${status.note ?? status.state}`);
+  }
+  for (const [source, status] of Object.entries(next.sources)) {
+    const requests = status.requests;
+    const smallMissing = source === 'huggingface' && requests && requests.fallback === 0 && requests.failed === requests.missing && requests.missing / Math.max(1, requests.network + requests.notModified + requests.failed) <= 0.05;
+    if (status.state && !status.ok && !smallMissing) warnings.push(`${source} 来源状态 ${status.state}：${status.note ?? ''}`);
+  }
+  if (previous) {
+    const countLeagues = (snapshot: WorldSnapshot) => {
+      const counts = new Map<string, number>();
+      for (const model of snapshot.models.filter((item) => !item.retiredAt)) {
+        for (const score of model.scores ?? model.coding ?? []) {
+          const key = `${score.league}::${score.attribution}`;
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+      }
+      return counts;
+    };
+    const nextLeagues = countLeagues(next);
+    for (const [league, count] of countLeagues(previous)) {
+      if (count >= 5 && !nextLeagues.has(league)) failures.push(`榜单 ${league} 覆盖由 ${count} 归零，需要检查来源适配`);
+    }
+  }
+
   if (next.models.length === 0) {
     failures.push('模型总数为 0，上游很可能返回了空数组');
   }

@@ -108,7 +108,7 @@ export function ScoreLedger({
                       <span className="shrink-0 text-right text-[14px] tabular-nums text-[var(--color-gold)]">
                         {formatLeagueScore(s.league, s.score, s.unit)}
                         <span className="ml-2 text-[13px] text-[var(--color-parchment-dim)]">
-                          第 {rank} / {total}
+                          {model.retiredAt ? '历史成绩' : `在役 #${rank} / ${total}`}
                         </span>
                       </span>
                     </div>

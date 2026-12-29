@@ -1,5 +1,5 @@
 import type { ModelRecord } from './types';
-import { buildValueScore, daysSince } from './derive';
+import { buildValueScore, daysSince, rankActive, rankByEci, textPrice } from './derive';
 import { buildCodingConsensus } from './coding-consensus';
 
 /**
@@ -36,41 +36,18 @@ export interface TraitContext {
   pricedCount: number;
 }
 
-function rankBy(
-  models: ModelRecord[],
-  value: (m: ModelRecord) => number | null,
-  order: 'desc' | 'asc' = 'desc',
-): Map<string, number> {
-  const scored = models
-    .map((m) => ({ id: m.id, v: value(m) }))
-    .filter((x): x is { id: string; v: number } => x.v != null);
-  scored.sort((a, b) => (order === 'desc' ? b.v - a.v : a.v - b.v) || a.id.localeCompare(b.id));
-  return new Map(scored.map((x, i) => [x.id, i + 1]));
-}
-
-// 性价比的算法见 derive.ts 的 buildValueScore：曾经用 eci/price 的比值，
-// 分母趋零时会爆炸，导致这块牌子永远颁给最便宜的老模型。已改为分位差。
-
-function textPrice(m: ModelRecord): number | null {
-  // 语音转写、图像生成这类按分钟或按张计费的模型折算成 per-token 会得到接近 0 的假值，
-  // 混进价格排名会得出「最便宜的是它们」的错误结论
-  if (!m.modalities.output.includes('text')) return null;
-  const p = m.pricing.outputPerMTok;
-  return p != null && p > 0 ? p : null;
-}
-
 export function buildTraitContext(models: ModelRecord[]): TraitContext {
   const valueScore = buildValueScore(models);
   // 编程排名用多榜共识分而不是单一榜单：单榜取最大值会把「编程第一」
   // 颁给被测得最早的老模型（见 coding-consensus.ts 的翻车记录）
   const codingOf = buildCodingConsensus(models);
   return {
-    eciRank: rankBy(models, (m) => m.benchmarks.eci),
-    sweRank: rankBy(models, (m) => codingOf(m)?.score ?? null),
-    valueRank: rankBy(models, valueScore),
-    contextRank: rankBy(models, (m) => m.contextWindow),
-    cheapRank: rankBy(models, textPrice, 'asc'),
-    pricedCount: models.filter((m) => textPrice(m) != null).length,
+    eciRank: rankByEci(models),
+    sweRank: rankActive(models, (m) => codingOf(m)?.score ?? null),
+    valueRank: rankActive(models, valueScore),
+    contextRank: rankActive(models, (m) => m.contextWindow),
+    cheapRank: rankActive(models, textPrice, 'asc'),
+    pricedCount: models.filter((m) => !m.retiredAt && textPrice(m) != null).length,
   };
 }
 
@@ -103,9 +80,9 @@ function matchTraits(model: ModelRecord, ctx: TraitContext, now: Date): Trait[] 
   }
 
   if (swe === 1) {
-    push({ id: 'best-coder', label: '编程第一', tone: 'cool', title: '第三方编程榜平均排名全球第一' });
+    push({ id: 'best-coder', label: '编程第一', tone: 'cool', title: '第三方编程榜平均分位最高' });
   } else if (swe != null && swe <= 5) {
-    push({ id: 'coder', label: '编程好手', tone: 'cool', title: `第三方编程榜平均排名第 ${swe} 名` });
+    push({ id: 'coder', label: '编程好手', tone: 'cool', title: `第三方编程榜平均分位第 ${swe} 名` });
   }
 
   if (ctxRank === 1) {
@@ -115,11 +92,11 @@ function matchTraits(model: ModelRecord, ctx: TraitContext, now: Date): Trait[] 
   }
 
   if (value != null && value <= 3) {
-    push({ id: 'best-value', label: '性价比之王', tone: 'good', title: `每块钱买到的智力排第 ${value}` });
+    push({ id: 'best-value', label: '性价比之王', tone: 'good', title: `智力分位与价格分位之差排第 ${value}` });
   }
 
   if (cheap === 1) {
-    push({ id: 'cheapest', label: '全场最便宜', tone: 'good', title: '输出单价全球最低' });
+    push({ id: 'cheapest', label: '全场最便宜', tone: 'good', title: '在役模型文字输出单价最低' });
   } else if (cheap != null && ctx.pricedCount > 0 && cheap <= ctx.pricedCount * 0.15) {
     push({ id: 'cheap', label: '白菜价', tone: 'good', title: '输出单价处于最便宜的 15%' });
   } else if (

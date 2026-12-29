@@ -22,6 +22,10 @@
  */
 
 import type { ModelRecord } from './types';
+import { allScoresOf } from './scores';
+import { isCodingBenchmark } from '../data/benchmark-registry';
+
+const codingScores = (model: ModelRecord) => allScoresOf(model).filter((score) => score.attribution === 'third-party' && isCodingBenchmark(score.league));
 
 export interface CodingConsensus {
   /** 平均分位 0~1，越大越强 */
@@ -55,7 +59,8 @@ export function buildCodingConsensus(
 ): (m: ModelRecord) => CodingConsensus | null {
   const pools = new Map<string, number[]>();
   for (const m of models) {
-    for (const s of m.coding ?? []) {
+    if (m.retiredAt) continue;
+    for (const s of codingScores(m)) {
       if (s.attribution !== 'third-party') continue;
       const pool = pools.get(s.league);
       if (pool) pool.push(s.score);
@@ -66,12 +71,13 @@ export function buildCodingConsensus(
 
   const cache = new Map<string, CodingConsensus | null>();
   return (m) => {
+    if (m.retiredAt) return null;
     const hit = cache.get(m.id);
     if (hit !== undefined) return hit;
 
     const pcts: number[] = [];
     const ids: string[] = [];
-    for (const s of m.coding ?? []) {
+    for (const s of codingScores(m)) {
       if (s.attribution !== 'third-party') continue;
       const pool = pools.get(s.league);
       if (!pool || pool.length < MIN_POOL) continue;

@@ -138,7 +138,7 @@ npx tsx scripts/sync/selftest.ts   # 数据管线的 224 项纯函数自检，�
 `attribution.json`、`sync-report.json`。`public/sprites/` 与 `public/search-index.json`
 是从 `models.json` 现做的，不进版本库。
 
-**这张表现在基本不用人跑了。** `.github/workflows/sync.yml` 每天两次（北京时间 09:40 / 21:40）
+**这张表现在基本不用人跑了。** `.github/workflows/sync.yml` 每天两次（北京时间 09:43 / 21:43）
 跑 `sync`、直推快照、失败自动开 issue。视频那条因为有风控，仍然建议手动或低频定时。
 
 **B 站 Toy 也是自动发布的**（`.github/workflows/toy.yml`，每天北京时间 10:30）。每次送审都要人工过，

@@ -26,6 +26,7 @@ import {
 import { todayIso } from './lib/dates';
 import { ensureDir, readJsonIfExists, writeFileAtomic } from './lib/fsx';
 import { errorMessage, log } from './lib/log';
+import { trackSource } from './lib/http';
 import { stableStringify } from './lib/stable-json';
 import { buildSnapshot, hfTargets } from './merge/build';
 import { loadVendorRegistry } from './merge/vendor-registry';
@@ -38,7 +39,7 @@ import { fetchOpenRouter } from './sources/openrouter';
 import { fetchVercelGateway } from './sources/vercel-gateway';
 import { fetchHuggingFace } from './sources/huggingface';
 import { computeCoverage, validateSnapshot } from './validate';
-import type { SourceId, WorldSnapshot } from '../../src/lib/types';
+import type { SourceId, SourceStatus, WorldSnapshot } from '../../src/lib/types';
 
 function writeRaw(name: string, payload: unknown): void {
   if (payload === null || payload === undefined) return;
@@ -47,7 +48,7 @@ function writeRaw(name: string, payload: unknown): void {
 
 async function main(): Promise<number> {
   const startedAt = new Date();
-  // 所有源的 fetchedAt 与 generatedAt 用同一个时刻：
+  // generatedAt 标记本轮快照时间，来源 fetchedAt/verifiedAt 由 HTTP 观测分别记录。
   // 一次运行本来就在几十秒内完成，统一时间戳能让「连跑两次除时间戳外字节一致」可被机械验证。
   const runIso = startedAt.toISOString();
   const runDate = todayIso(startedAt);
@@ -61,18 +62,25 @@ async function main(): Promise<number> {
   log.info(previous ? `读到上一次快照：${previous.models.length} 个模型` : '没有历史快照，本次为首次运行');
 
   // ── 抓取 ───────────────────────────────────────────────────────────
-  const modelsDev = await fetchModelsDev(runIso);
+  const modelsDev = await trackSource(() => fetchModelsDev(runIso));
   const [epoch, openrouter, vercel, litellm, livebench, lmarena] = await Promise.all([
-    fetchEpoch(runIso),
-    fetchOpenRouter(runIso),
-    fetchVercelGateway(runIso),
-    fetchLiteLlm(runIso),
-    fetchLiveBench(runIso),
-    fetchLmArena(),
+    trackSource(() => fetchEpoch(runIso)),
+    trackSource(() => fetchOpenRouter(runIso)),
+    trackSource(() => fetchVercelGateway(runIso)),
+    trackSource(() => fetchLiteLlm(runIso)),
+    trackSource(() => fetchLiveBench(runIso)),
+    trackSource(async () => {
+      const result = await fetchLmArena();
+      return { ...result, status: { ok: result.ok, fetchedAt: runIso, note: result.note } as SourceStatus };
+    }),
   ]);
 
   const targets = hfTargets(modelsDev);
-  const huggingface = await fetchHuggingFace(runIso, targets);
+  const huggingface = await trackSource(() => fetchHuggingFace(runIso, targets));
+  for (const [id, result] of Object.entries({ 'models.dev': modelsDev, 'epoch.ai': epoch, openrouter, 'vercel-gateway': vercel, litellm, livebench, huggingface, lmarena })) {
+    const prior = previous?.sources[id as SourceId];
+    if (prior?.contentHash && prior.contentHash === result.status.contentHash) result.status.changedAt = prior.changedAt ?? prior.fetchedAt;
+  }
 
   // ── 原始快照落盘 ────────────────────────────────────────────────────
   writeRaw('models.dev', {
@@ -138,6 +146,8 @@ async function main(): Promise<number> {
     releaseSource: livebench.releaseSource,
     releasesUsed: livebench.releasesUsed,
     releasesSkipped: livebench.releasesSkipped,
+    v2ReleaseSource: livebench.v2ReleaseSource,
+    v2ReleaseUsed: livebench.v2ReleaseUsed,
     counts: livebench.counts,
     byModel: Object.fromEntries(
       [...livebench.byModel.entries()].sort(([a], [b]) => (a < b ? -1 : 1)),
@@ -192,7 +202,7 @@ async function main(): Promise<number> {
     previous,
   });
 
-  const sources: Record<SourceId, { ok: boolean; fetchedAt: string | null; note?: string }> = {
+  const sources: Record<SourceId, SourceStatus> = {
     'models.dev': modelsDev.status,
     'epoch.ai': epoch.status,
     huggingface: huggingface.status,
@@ -200,12 +210,13 @@ async function main(): Promise<number> {
     'vercel-gateway': vercel.status,
     litellm: litellm.status,
     livebench: livebench.status,
-    lmarena: { ok: lmarena.ok, fetchedAt: runIso, note: lmarena.note },
+    lmarena: lmarena.status,
     derived: { ok: true, fetchedAt: runIso, note: '管线内推导的字段（规模档位、缓存能力、退役判定）' },
     override: { ok: true, fetchedAt: null, note: '暂无人工覆盖层' },
   };
 
   const snapshot: WorldSnapshot = {
+    aliases: built.aliases,
     generatedAt: runIso,
     sources,
     vendors: built.vendors,
@@ -218,6 +229,7 @@ async function main(): Promise<number> {
   const coverage = computeCoverage(snapshot.models);
 
   const report = {
+    changes: built.changes,
     generatedAt: runIso,
     accepted: validation.ok,
     counts: {
@@ -225,9 +237,7 @@ async function main(): Promise<number> {
       vendors: snapshot.vendors.length,
       ...built.stats,
     },
-    sources: Object.fromEntries(
-      Object.entries(sources).map(([k, v]) => [k, { ok: v.ok, note: v.note ?? null }]),
-    ),
+    sources,
     coverage: Object.fromEntries(
       Object.entries(coverage).map(([k, v]) => [
         k,
@@ -276,6 +286,8 @@ async function main(): Promise<number> {
       releaseSource: livebench.releaseSource,
       releasesUsed: livebench.releasesUsed,
       releasesSkipped: livebench.releasesSkipped,
+      v2ReleaseSource: livebench.v2ReleaseSource,
+      v2ReleaseUsed: livebench.v2ReleaseUsed,
       rowsByLeague: livebench.counts,
       ...built.liveBenchMatch,
     },

@@ -41,7 +41,7 @@ export interface CmpBench {
 export type CmpApt = [number | null, string | null, 0 | 1, string?];
 
 /** 一条成绩：`[池下标, 原始分, 格式化好的文本, 池内名次]` */
-export type CmpScore = [number, number, string, number];
+export type CmpScore = [number, number, string, number | null];
 
 export interface CmpModel {
   slug: string;
@@ -55,6 +55,7 @@ export interface CmpModel {
   ctx: number | null;
   maxOut: number | null;
   priceIn: number | null;
+  textPricing?: boolean;
   priceOut: number | null;
   priceCached: number | null;
   open: boolean | null;
@@ -85,6 +86,7 @@ export interface CmpVendor {
 }
 
 export interface CompareData {
+  aliases?: Record<string, string>;
   generatedAt: string;
   categories: string[];
   vendors: Record<string, CmpVendor>;

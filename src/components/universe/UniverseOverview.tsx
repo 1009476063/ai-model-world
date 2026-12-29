@@ -61,11 +61,11 @@ export function UniverseOverview({
   kinds: UniverseKindGroup[];
 }) {
   return (
-    <section className="universe-overview" aria-label="今日格局与能力类型">
+    <section className="universe-overview" aria-label="快照格局与能力类型">
       <div className="universe-overview-heading">
         <div>
           <p className="universe-kicker">CURRENT CONSTELLATION</p>
-          <h2>今日格局</h2>
+          <h2>快照格局</h2>
         </div>
         <p>每张卡都能进入完整天体档案。</p>
       </div>

@@ -20,11 +20,13 @@ export function VideoList({
   modelName,
   keyword,
   authorMid,
+  fetchedAt,
 }: {
   videos: VideoRecord[];
   modelName: string;
   keyword: string;
   authorMid: number;
+  fetchedAt?: string;
 }) {
   if (videos.length === 0) return null;
   const searchUrl = `https://search.bilibili.com/all?keyword=${encodeURIComponent(`${modelName} ${keyword}`)}`;
@@ -36,6 +38,7 @@ export function VideoList({
           B 站上的 {modelName} 实测
           <span className="ml-3 text-[12px] text-[var(--color-ghost)]">{videos.length} 个视频</span>
         </h2>
+        {fetchedAt && <small className="text-[12px] text-[var(--color-ghost)]">索引更新 {fetchedAt.slice(0, 10)}</small>}
         <a
           href={searchUrl}
           target="_blank"

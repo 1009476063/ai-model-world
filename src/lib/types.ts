@@ -246,12 +246,38 @@ export interface Vendor {
   homepage: string | null;
 }
 
+/** 外部源按整轮请求汇总。旧快照及内部推导层可以没有网络状态。 */
+export interface SourceStatus {
+  ok: boolean;
+  /** 当前正文实际下载时间。304 和离线回退都沿用缓存时间。 */
+  fetchedAt: string | null;
+  note?: string;
+  state?: 'network' | 'not-modified' | 'fallback' | 'partial' | 'failed';
+  /** 上游最后一次成功验证的时间，含有效 304。 */
+  verifiedAt?: string | null;
+  /** 最后一次观察到来源内容改变的时间。 */
+  changedAt?: string | null;
+  /** 全部有效响应的内容摘要，用于跨次比较，无需持久化 HTTP 缓存。 */
+  contentHash?: string;
+  /** 重试后按请求统计，missing 是 failed 中 HTTP 404 的子集。 */
+  requests?: { network: number; notModified: number; fallback: number; failed: number; missing: number };
+}
+
+export interface ModelAlias {
+  fromId: string;
+  fromSlug: string;
+  toId: string;
+  toSlug: string;
+}
+
 /** 管线产出的完整快照，即 data/models.json 的顶层结构。 */
 export interface WorldSnapshot {
   /** 快照生成时刻，ISO 8601 */
   generatedAt: string;
   /** 各上游源本次抓取的成功与否及其时间戳，用于页面上的数据新鲜度提示 */
-  sources: Record<SourceId, { ok: boolean; fetchedAt: string | null; note?: string }>;
+  sources: Record<SourceId, SourceStatus>;
+  /** 历次改名中被合并的 id 和旧路径，目标直接指向当前档案。 */
+  aliases?: ModelAlias[];
   vendors: Vendor[];
   models: ModelRecord[];
   /**

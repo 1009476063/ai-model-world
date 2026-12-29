@@ -32,12 +32,24 @@ export const ENDPOINTS = {
   litellm:
     'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json',
   huggingfaceModel: 'https://huggingface.co/api/models',
-  /** LiveBench 官方榜单。宽表 CSV + 分组定义 JSON，release 日期拼在文件名里。 */
-  liveBenchTable: (release: string) => `https://livebench.ai/table_${release}.csv`,
-  liveBenchCategories: (release: string) => `https://livebench.ai/categories_${release}.json`,
-  /** release 清单的权威出处是仓库里的 LIVE_BENCH_RELEASES 常量，抓不到时回落到内置清单。 */
+  /**
+   * LiveBench v1 官方榜单。2026-12 LiveBench 2.0 上线后，v1 的宽表 CSV 与分组 JSON
+   * 整体迁到了 `/v1/` 子路径，仓库的 `livebench/common.py` 冻结在 `v1` 分支。
+   */
+  liveBenchTable: (release: string) => `https://livebench.ai/v1/table_${release}.csv`,
+  liveBenchCategories: (release: string) => `https://livebench.ai/v1/categories_${release}.json`,
+  /** release 清单的权威出处是仓库 v1 分支里的 LIVE_BENCH_RELEASES 常量，抓不到时回落到内置清单。 */
   liveBenchReleasesSource:
-    'https://raw.githubusercontent.com/LiveBench/LiveBench/main/livebench/common.py',
+    'https://raw.githubusercontent.com/LiveBench/LiveBench/v1/livebench/common.py',
+  /**
+   * LiveBench 2.0 官方榜单（长周期智能体基准，Apache-2.0）。
+   * 通过站点的 asset-manifest.json → main.js 自动发现最新 release（YYYYMMDD），
+   * 绝不跨 release 合并——实测相邻版本同模型 Coding 分中位差 14 分、最大 28.7 分。
+   */
+  liveBenchAssetManifest: 'https://livebench.ai/asset-manifest.json',
+  liveBenchSiteRoot: 'https://livebench.ai/',
+  liveBenchV2Table: (release: string) => `https://livebench.ai/data/${release}/table.csv`,
+  liveBenchV2Categories: (release: string) => `https://livebench.ai/data/${release}/categories.json`,
   /**
    * LMArena 官方榜单数据集（CC-BY 4.0）。走 Hugging Face 的 datasets-server，
    * 它直接返回 JSON，省掉引入 parquet 解析依赖。读的是权利人自己的发布，
@@ -59,7 +71,15 @@ export const LIVEBENCH_FALLBACK_RELEASES = [
   '2025-05-30', '2025-11-25', '2025-12-23', '2026-01-08', '2026-06-25',
 ];
 
+/**
+ * LiveBench 2.0 的 release 兜底清单（YYYYMMDD）。
+ * 正常路径通过 livebench.ai/asset-manifest.json → main.js 自动发现新 release，这里只在解析失败时兜底。
+ */
+export const LIVEBENCH_V2_FALLBACK_RELEASES = ['20261014', '20261025', '20261106', '20261216'];
+
 export const HTTP = {
+  /** 按最近一次 2xx 或有效 304 计算，仅允许覆盖两个常规定时周期。 */
+  maxFallbackAgeMs: 24 * 60 * 60 * 1000,
   timeoutMs: 60_000,
   retries: 2,
   retryDelayMs: 1_500,
@@ -69,6 +89,8 @@ export const HTTP = {
 
 /** Hugging Face 是已知从中国大陆被 TCP reset 的域名，用更短的超时快速失败，避免拖慢整条管线。 */
 export const HF = {
+  /** 个别公开仓库下架仅记录缺项；网络错误及更大范围的缺项仍然告警。 */
+  maxMissingRatio: 0.05,
   timeoutMs: 8_000,
   retries: 0,
   concurrency: 4,

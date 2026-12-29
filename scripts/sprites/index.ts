@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 
-import { buildSizeScale, crownOf, signsOf } from '../../src/lib/derive.ts';
+import { buildSizeScale, crownOf, rankByEci, signsOf } from '../../src/lib/derive.ts';
 import type { ModelRecord, Vendor, WorldSnapshot } from '../../src/lib/types.ts';
 import type { SpriteEntry, SpriteManifest } from '../../src/lib/sprite/types.ts';
 import { designFor } from './chibi/designs.ts';
@@ -54,16 +54,6 @@ function loadSnapshot(): { snapshot: WorldSnapshot; source: string } {
 /** A vendor missing from the snapshot still gets a character: the design table falls back on its own. */
 function unknownVendor(id: string): Vendor {
   return { id, name: id, nameZh: id, country: 'ZZ', continent: 'west', motif: 'wanderer', accentColor: '#7c8da6', homepage: null };
-}
-
-/** 1-based ranking on ECI; ties break on model id so the order is stable. */
-function rankByEci(models: ModelRecord[]): Map<string, number> {
-  return new Map(
-    models
-      .filter((m) => typeof m.benchmarks.eci === 'number')
-      .sort((a, b) => b.benchmarks.eci! - a.benchmarks.eci! || a.id.localeCompare(b.id))
-      .map((m, i) => [m.id, i + 1]),
-  );
 }
 
 function safeSlug(model: ModelRecord): string {

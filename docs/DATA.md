@@ -570,7 +570,7 @@ Epoch 常用营销名（`Nemotron 3 Ultra`），而 models.dev 用带权重的�
 
 ## 八、抓取频率
 
-每 12 小时一次（UTC 01:40 与 13:40，即北京时间 09:40 与 21:40），
+每 12 小时一次（UTC 01:43 与 13:43，即北京时间 09:43 与 21:43），
 带 `If-None-Match` 条件请求（命中 304 时零流量）。
 
 这个节奏先由上游封顶：models.dev 的 CI 每小时才跑一次，OpenRouter 的 CDN `max-age=300`，
@@ -604,3 +604,12 @@ Epoch 常用营销名（`Nemotron 3 Ultra`），而 models.dev 用带权重的�
 
 本项目的抓取跑在 GitHub Actions 上，天然满足这一条件。
 本地开发时 Hugging Face 步骤会失败，管线设计为可失败可跳过，相关字段留空并标 `confidence: unknown`，不阻塞整体。
+
+
+## 2026-12-29 同步可靠性维护
+
+来源状态记录 network、not-modified、fallback、partial、failed。fetchedAt 保留正文下载时间，verifiedAt 表示网络核验时间，changedAt 按内容哈希保持真实变更时间。网络故障回退缓存时来源标为异常，缓存最长回退 24 小时。401、403、404 终止该请求且保留已有字段。
+
+六个关键来源未完整核验会阻止快照覆盖。已有至少五个模型参赛的单榜覆盖归零也会阻止覆盖。Hugging Face 少量仓库缺失保留 partial 状态。公开 status.json 提供构建版本、覆盖率与来源状态。主站每小时独立检查发布快照，超过 26 小时未更新或关键来源异常时记录失败，监测记录超过两小时也显示异常。
+
+LiveBench 按同代题集汇总，跨代成绩分别标记。历史改名保存 alias，并生成旧档案跳转。视频索引每周刷新，保留各模型抓取时间。

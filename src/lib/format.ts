@@ -17,12 +17,11 @@ import { getDict, type Lang } from './i18n';
  * 一个看起来像数据错误、实则是渲染错误的数字，比缺数据更伤可信度。
  */
 export function formatScoreByUnit(score: number, unit: ScoreUnit): string {
-  if (unit === 'elo') return `${Math.round(score)} Elo`;
-  // index 没有通用单位：大标度（ALE-Bench）取整，小倍率（AlgoTune 的加速比）留两位
-  if (unit === 'index') return score >= 100 ? String(Math.round(score)) : `${score.toFixed(2)}×`;
+  if (unit === 'elo') return `${score} Elo`;
+  if (unit === 'index') return score >= 100 ? String(score) : `${score}×`;
   if (unit === 'minutes') return formatMinutes(score);
   if (unit === 'usd') return formatUsd(score);
-  return `${score.toFixed(1)}%`;
+  return `${score}%`;
 }
 
 /**
@@ -58,12 +57,18 @@ export function formatContext(tokens: number | null, lang: Lang): string {
   return `${formatCount(tokens)} tokens`;
 }
 
-export function formatPrice(usdPerMTok: number | null, lang: Lang): string {
-  const dict = getDict(lang);
-  if (usdPerMTok == null) return dict.unknown.noData;
-  if (usdPerMTok === 0) return '$0';
-  const digits = usdPerMTok < 0.1 ? 3 : usdPerMTok < 10 ? 2 : 0;
-  return `$${usdPerMTok.toFixed(digits)} / 百万 tokens`;
+/** 快照目前最多保留八位小数。极小正价显示上界，避免四舍五入成免费。 */
+const priceDigits = new Intl.NumberFormat('en-US', { maximumFractionDigits: 8, useGrouping: false });
+
+export function formatPriceAmount(usd: number): string {
+  if (usd > 0 && usd < 1e-8) return '<$0.00000001';
+  return `$${priceDigits.format(usd)}`;
+}
+
+export function formatPrice(usdPerMTok: number | null, lang: Lang, textPricing = true): string {
+  if (usdPerMTok == null) return getDict(lang).unknown.noData;
+  const amount = formatPriceAmount(usdPerMTok);
+  return textPricing ? `${amount} / 百万 tokens` : `${amount}（计费单位待核）`;
 }
 
 /** 低精度日期必须按其真实精度展示，把 2026-01 说成 2026-01-01 就是编造 */
@@ -113,5 +118,5 @@ export function formatModalities(list: string[], lang: Lang): string {
 export function formatScore(v: number | null, lang: Lang, suffix = ''): string {
   const dict = getDict(lang);
   if (v == null) return dict.unknown.notRanked;
-  return `${v.toFixed(1)}${suffix}`;
+  return suffix ? `${v}${suffix}` : v.toFixed(2);
 }

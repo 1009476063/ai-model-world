@@ -17,9 +17,10 @@ import {
   BENCHMARK_CATEGORIES,
   benchmarkOf,
   canonicalBenchmarkId,
+  isCodingBenchmark,
   type BenchmarkCategory,
 } from '@/data/benchmark-registry';
-import { buildValueScore } from './derive';
+import { buildValueScore, textPrice } from './derive';
 import { formatCount, formatDate, formatPrice, formatScoreByUnit } from './format';
 import { DEFAULT_LANG } from './i18n';
 
@@ -87,26 +88,25 @@ function legacyGeneralScoresOf(model: ModelRecord): BenchmarkScore[] {
  * 合成等价数组。这个兼容层是有意留的：数据管线与前端分头改，谁先落地都不该让站点白屏。
  */
 export function allScoresOf(model: ModelRecord): BenchmarkScore[] {
-  const out: BenchmarkScore[] = [];
-  const seen = new Set<string>();
+  // 两份数组可能各有独占项。相同测量方的重复记录按来源优先级择一，自报和第三方分列。
+  const scores = new Map<string, BenchmarkScore>();
   const push = (s: BenchmarkScore) => {
     if (!Number.isFinite(s.score)) return;
     const league = canonicalBenchmarkId(s.league);
-    const key = `${league}::${s.attribution}::${s.source}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push(league === s.league ? s : { ...s, league });
+    const key = poolKeyOf(league, s.attribution);
+    const prev = scores.get(key);
+    if (!prev || sourceRank(s) < sourceRank(prev)) {
+      scores.set(key, league === s.league ? s : { ...s, league });
+    }
   };
-
-  if (Array.isArray(model.scores) && model.scores.length > 0) {
-    model.scores.forEach(push);
-    // LiveBench 这类非 Epoch 源只进 coding[]，不在 scores[] 里，要补上
-    (model.coding ?? []).forEach(push);
-    return out;
-  }
-  legacyGeneralScoresOf(model).forEach(push);
+  (model.scores ?? []).forEach(push);
   legacyCodingScoresOf(model).forEach(push);
-  return out;
+  legacyGeneralScoresOf(model).forEach(push);
+  return [...scores.values()];
+}
+
+export function codingScoresOf(model: ModelRecord): BenchmarkScore[] {
+  return allScoresOf(model).filter((s) => isCodingBenchmark(s.league));
 }
 
 /**
@@ -114,7 +114,8 @@ export function allScoresOf(model: ModelRecord): BenchmarkScore[] {
  * 当成「加速倍率」渲染的指数（区间约 0–165，低于 100 会被印成 `85.30×`），所以单独处理。
  */
 export function formatLeagueScore(league: string, score: number, unit: ScoreUnit): string {
-  if (league === 'eci' || league === 'epoch_capabilities_index') return score.toFixed(1);
+  if (league === 'eci' || league === 'epoch_capabilities_index') return score.toFixed(2);
+  if (unit === 'index' && league !== 'algotune') return String(score);
   return formatScoreByUnit(score, unit);
 }
 
@@ -150,22 +151,28 @@ export type ScorePools = Map<string, PoolEntry[]>;
 
 /** 全体模型的成绩按池分组，每池每模型一条。结果未排序。 */
 export function buildScorePools(models: ModelRecord[]): ScorePools {
-  const pools = new Map<string, Map<string, PoolEntry>>();
+  const pools: ScorePools = new Map();
   for (const model of models) {
     for (const score of allScoresOf(model)) {
       const key = poolKeyOf(score.league, score.attribution);
-      let pool = pools.get(key);
-      if (!pool) {
-        pool = new Map();
-        pools.set(key, pool);
-      }
-      const prev = pool.get(model.id);
-      if (!prev || sourceRank(score) < sourceRank(prev.score)) pool.set(model.id, { model, score });
+      const pool = pools.get(key) ?? [];
+      pool.push({ model, score });
+      pools.set(key, pool);
     }
   }
-  const out: ScorePools = new Map();
-  for (const [key, pool] of pools) out.set(key, [...pool.values()]);
-  return out;
+  return pools;
+}
+
+/** 详情页的通用、编程成绩共用同一份快照的分组。 */
+const poolCache = new WeakMap<ModelRecord[], ScorePools>();
+
+export function poolsFor(models: ModelRecord[]): ScorePools {
+  let pools = poolCache.get(models);
+  if (!pools) {
+    pools = buildScorePools(models);
+    poolCache.set(models, pools);
+  }
+  return pools;
 }
 
 /** 池里比 value 高的有几个，名次就是几加一。higherIsBetter 为假时反过来数。 */
@@ -175,10 +182,13 @@ export function rankInPool(
   higherIsBetter = true,
 ): { rank: number; total: number } {
   let better = 0;
+  let total = 0;
   for (const e of pool) {
+    if (e.model.retiredAt) continue;
+    total++;
     if (higherIsBetter ? e.score.score > value : e.score.score < value) better++;
   }
-  return { rank: better + 1, total: pool.length };
+  return { rank: better + 1, total };
 }
 
 // ─── 赛道 ─────────────────────────────────────────────────────
@@ -238,10 +248,10 @@ export const MIN_TRACK_SIZE = 5;
  * 自报那条加 `__self` 后缀分开。池太小开不了榜时返回 null。
  */
 export function trackIdFor(pools: ScorePools, league: string, attribution: Attribution): string | null {
-  const own = pools.get(poolKeyOf(league, attribution))?.length ?? 0;
+  const own = pools.get(poolKeyOf(league, attribution))?.filter((e) => !e.model.retiredAt).length ?? 0;
   if (own < MIN_TRACK_SIZE) return null;
   if (attribution === 'vendor-self-reported') {
-    const thirdParty = pools.get(poolKeyOf(league, 'third-party'))?.length ?? 0;
+    const thirdParty = pools.get(poolKeyOf(league, 'third-party'))?.filter((e) => !e.model.retiredAt).length ?? 0;
     if (thirdParty >= MIN_TRACK_SIZE) return `${league}__self`;
   }
   return league;
@@ -317,18 +327,13 @@ function dateValue(iso: string): number | null {
 
 function derivedTracks(models: ModelRecord[]): Track[] {
   const valueOf = buildValueScore(models);
-  // 文字进、文字出才是可比的「对话模型」价格。语音转写（Whisper）虽然也输出文字，
-  // 但按分钟计费，折成 token 价接近 0，混进来会把「最便宜」颁给它们。
-  const textChat = (m: ModelRecord) =>
-    m.modalities.input.includes('text') && m.modalities.output.includes('text');
 
   const value: Track = {
     id: 'value',
     label: '性价比',
     category: '实用指标',
     unit: 'delta',
-    note:
-      '智力分位减去价格分位：只有「比同价位的更聪明」或「比同智力的更便宜」才拿得到高分。不是智力除以价格——那种算法会把冠军颁给最便宜的老模型。',
+    note: '在役模型的 ECI 分位减去文字输出价分位，按百分点显示。只纳入两项均有数据的模型。',
     higherIsBetter: true,
     scale: 'linear',
     superseded: false,
@@ -339,11 +344,11 @@ function derivedTracks(models: ModelRecord[]): Track[] {
       models.flatMap((m) => {
         const v = valueOf(m);
         if (v == null) return [];
-        const pts = Math.round(v * 100);
+        const pts = Number((v * 100).toFixed(2));
         return [
           {
             model: m,
-            value: v,
+            value: pts,
             text: `${pts > 0 ? '+' : ''}${pts}`,
             attribution: 'third-party' as Attribution,
             sourceUrl: null,
@@ -389,7 +394,7 @@ function derivedTracks(models: ModelRecord[]): Track[] {
     label: '最便宜',
     category: '实用指标',
     unit: 'price',
-    note: '输出每百万 tokens 的价格，越靠前越便宜。只比较输出文字的模型——按张、按分钟计费的图像与语音模型折算成 token 价会得到假的 $0。',
+    note: '按每百万文字输出 tokens 的美元报价从低到高排列。只纳入支持文字输入、仅输出文字且有正价的模型，含未测 ECI 的模型。',
     higherIsBetter: false,
     scale: 'log',
     superseded: false,
@@ -398,8 +403,8 @@ function derivedTracks(models: ModelRecord[]): Track[] {
     priority: 3,
     entries: sortEntries(
       models.flatMap((m) => {
-        const p = m.pricing.outputPerMTok;
-        return textChat(m) && p != null && p > 0
+        const p = textPrice(m);
+        return p != null
           ? [
               {
                 model: m,

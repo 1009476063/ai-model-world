@@ -53,7 +53,7 @@ for (const vendor of universe.vendors) {
 }
 
 const compare = JSON.parse(
-  readFileSync(join(process.cwd(), 'out', 'compare-data.json'), 'utf8'),
+  readFileSync(join(process.cwd(), process.env.NEXT_DIST_DIR ?? 'out', 'compare-data.json'), 'utf8'),
 ) as CompareData;
 const compareSlugs = new Set(compare.models.map((model) => model.slug));
 const missingCompare = snapshot.models.filter((model) => !compareSlugs.has(model.slug));
@@ -131,8 +131,8 @@ for (const roster of rosters) {
   }
 }
 
-const districtHtml = readFileSync(join(process.cwd(), 'out', 'index.html'), 'utf8');
-const aliasHtml = readFileSync(join(process.cwd(), 'out', 'universe', 'index.html'), 'utf8');
+const districtHtml = readFileSync(join(process.cwd(), process.env.NEXT_DIST_DIR ?? 'out', 'index.html'), 'utf8');
+const aliasHtml = readFileSync(join(process.cwd(), process.env.NEXT_DIST_DIR ?? 'out', 'universe', 'index.html'), 'utf8');
 for (const continent of ['west', 'east'] as const) {
   if (!districtHtml.includes(`universe-district is-${continent}`)) {
     fail(`Static root export is missing the ${continent} district section`);

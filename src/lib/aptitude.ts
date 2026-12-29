@@ -21,7 +21,8 @@
 
 import type { BenchmarkScore, ModelRecord } from './types';
 import { leagueOf } from '@/data/coding-leagues';
-import { formatScoreByUnit } from './format';
+import { formatScoreByUnit, formatPriceAmount } from './format';
+import { hasTextPricing } from './derive';
 
 export type AptitudeId = 'smart' | 'code' | 'memory' | 'cheap';
 
@@ -212,9 +213,7 @@ function fmtContext(tokens: number): string {
 }
 
 function fmtPrice(usd: number): string {
-  if (usd < 1) return `$${usd.toFixed(2)}`;
-  if (usd < 10) return `$${usd.toFixed(1)}`;
-  return `$${Math.round(usd)}`;
+  return formatPriceAmount(usd);
 }
 
 /**
@@ -225,13 +224,14 @@ function fmtPrice(usd: number): string {
  * 否则「排前 10%」会被误读成「在全部 485 个模型里排前 10%」。
  */
 export function buildAptitudeScale(models: ModelRecord[]): AptitudeScale {
-  const eciAsc = models
+  const active = models.filter((model) => !model.retiredAt);
+  const eciAsc = active
     .map((m) => m.benchmarks.eci)
     .filter((v): v is number => v != null)
     .sort((a, b) => a - b);
   const eciDesc = [...eciAsc].reverse();
 
-  const ctxAsc = models
+  const ctxAsc = active
     .map((m) => m.contextWindow)
     .filter((v): v is number => v != null && v > 0)
     .map((v) => Math.log10(v))
@@ -239,8 +239,8 @@ export function buildAptitudeScale(models: ModelRecord[]): AptitudeScale {
 
   // 只把输出文本的模型算进价格人群：语音转写、图像生成这类按分钟或按张计费的，
   // 折算成 per-token 会得到接近 0 的假值，混进来会让「最便宜」这个结论出错。
-  const priceAsc = models
-    .filter((m) => m.modalities.output.includes('text'))
+  const priceAsc = active
+    .filter(hasTextPricing)
     .map((m) => m.pricing.outputPerMTok)
     .filter((v): v is number => v != null && v > 0)
     .map((v) => Math.log10(v))
@@ -248,7 +248,7 @@ export function buildAptitudeScale(models: ModelRecord[]): AptitudeScale {
 
   /** 「赛制 + 测量方」各占一个独立分位池，不可比的分数在结构上就不会相遇。 */
   const codingPools = new Map<string, number[]>();
-  for (const m of models) {
+  for (const m of active) {
     for (const s of codingScoresOf(m)) {
       const key = poolKey(s);
       const pool = codingPools.get(key);
@@ -271,7 +271,7 @@ export function buildAptitudeScale(models: ModelRecord[]): AptitudeScale {
       // 聪明
       const eci = model.benchmarks.eci;
       let smart: AptitudeValue;
-      if (eci == null) {
+      if (eci == null || model.retiredAt) {
         smart = {
           ...missing('还没有公开的综合智力成绩。没测过不等于不聪明。'),
           id: 'smart',
