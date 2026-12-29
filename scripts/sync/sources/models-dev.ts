@@ -66,13 +66,20 @@ interface RawProvider {
   models?: Record<string, RawModel>;
 }
 
-const HF_URL = /^https?:\/\/huggingface\.co\/([^/?#]+\/[^/?#]+)/i;
+const HF_URL = /^https?:\/\/huggingface\.co\/([^/?#]+)\/([^/?#]+)/i;
+// HF 站点功能路由也可能有两段以上路径，不能作为 owner/repo 查询模型 API。
+const HF_NON_MODEL_PATHS = new Set([
+  'api', 'blog', 'chat', 'collections', 'datasets', 'discuss', 'docs',
+  'endpoints', 'enterprise', 'inference', 'join', 'learn', 'login', 'logout',
+  'models', 'new', 'notifications', 'oauth', 'organizations', 'papers',
+  'posts', 'pricing', 'search', 'settings', 'spaces', 'tasks',
+]);
 
-function extractHfRepos(model: RawModel): string[] {
+export function extractHfRepos(model: RawModel): string[] {
   const out = new Set<string>();
   for (const entry of [...(model.weights ?? []), ...(model.links ?? [])]) {
     const m = entry?.url ? HF_URL.exec(entry.url) : null;
-    if (m) out.add(m[1]);
+    if (m && !HF_NON_MODEL_PATHS.has(m[1].toLowerCase())) out.add(`${m[1]}/${m[2]}`);
   }
   return [...out].sort();
 }

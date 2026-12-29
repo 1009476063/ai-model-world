@@ -48,6 +48,7 @@ import {
   attributionOf,
   beatsPrevious,
   codingLeagueRank,
+  extractHfRepos,
   normalizeBenchmarkName,
   pickCodingLeague,
 } from './sources/models-dev';
@@ -397,6 +398,64 @@ check('厂商官网是自报', attributionOf('https://www.anthropic.com/news/cla
 check('没有来源时保守判成自报', attributionOf(null), 'vendor-self-reported');
 // 厂商自己发的预印本仍然是自报，署名换了个地方而已。
 check('arxiv 上的厂商论文仍算自报', attributionOf('https://arxiv.org/abs/2602.10604'), 'vendor-self-reported');
+
+// ── Hugging Face 模型仓库链接 ────────────────────────────────────────
+check(
+  'Apertus 公告不能生成 blog/swiss-ai 仓库候选',
+  extractHfRepos({
+    weights: [{ url: 'https://huggingface.co/swiss-ai/Apertus-v1.5-8B' }],
+    links: [{ url: 'https://huggingface.co/blog/swiss-ai/apertus-v15' }],
+  }),
+  ['swiss-ai/Apertus-v1.5-8B'],
+);
+for (const path of [
+  'api', 'blog', 'chat', 'collections', 'datasets', 'discuss', 'docs',
+  'endpoints', 'enterprise', 'inference', 'join', 'learn', 'login', 'logout',
+  'models', 'new', 'notifications', 'oauth', 'organizations', 'papers',
+  'posts', 'pricing', 'search', 'settings', 'spaces', 'tasks',
+]) {
+  check(
+    `HF 保留路径 ${path} 不作为模型仓库`,
+    extractHfRepos({ links: [{ url: `https://huggingface.co/${path}/example/model` }] }),
+    [],
+  );
+}
+check(
+  'HF 模型链接保留大小写并忽略 query 与 fragment',
+  extractHfRepos({ links: [{ url: 'https://huggingface.co/Qwen/Qwen3-8B?download=true#model-card' }] }),
+  ['Qwen/Qwen3-8B'],
+);
+check(
+  'HF resolve 与 blob 文件链接提取同一模型仓库',
+  extractHfRepos({
+    weights: [{ url: 'https://huggingface.co/swiss-ai/Apertus-v1.5-8B/resolve/main/model.safetensors?download=true' }],
+    links: [{ url: 'https://huggingface.co/swiss-ai/Apertus-v1.5-8B/blob/main/README.md#usage' }],
+  }),
+  ['swiss-ai/Apertus-v1.5-8B'],
+);
+check(
+  'HF 合并 weights 与 links 去重并排序，保留 HTTP 链接',
+  extractHfRepos({
+    weights: [{ url: 'http://huggingface.co/z-owner/model/' }],
+    links: [{ url: 'https://huggingface.co/a-owner/model' }, { url: 'http://huggingface.co/z-owner/model/?x=1' }],
+  }),
+  ['a-owner/model', 'z-owner/model'],
+);
+check(
+  'HF 保留路径大小写均排除，模型名与普通厂商名前缀可含 blog',
+  extractHfRepos({
+    links: [{ url: 'https://huggingface.co/BLOG/example' }, { url: 'https://huggingface.co/blogger/blog' }],
+  }),
+  ['blogger/blog'],
+);
+check(
+  'HF 缺少仓库名及非官方域名不提取',
+  extractHfRepos({
+    links: [{ url: 'https://huggingface.co/owner' }, { url: 'https://huggingface.co.evil.example/owner/model' }, { url: 'https://example.com/owner/model' }],
+  }),
+  [],
+);
+check('HF 缺少链接时返回空列表', extractHfRepos({}), []);
 
 // ── 同赛制多条时的取舍 ────────────────────────────────────────────────
 function vb(over: Partial<import('./sources/types').VendorBenchmark> = {}) {
