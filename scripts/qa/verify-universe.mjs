@@ -10,11 +10,28 @@ const LEGACY_PATH = `${BASE_PATH}/legacy/`;
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 console.log(`target=${BASE} report=${OUT}`);
-const browser = await chromium.launch();
-const report = { console: [], requestFailures: [], checks: [], routes: [], screenshots: [] };
+let browser;
+let browserCloseFailed = false;
+let activePage;
+let activeWidth;
+const networkTasks = [];
+const report = { console: [], requestFailures: [], checks: [], routes: [], screenshots: [], network: [], errors: [] };
+
+async function withTimeout(promise, timeout, label) {
+  let timer;
+  try {
+    return await Promise.race([promise, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeout}ms`)), timeout);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 async function newPage(width, height) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  activePage = page;
+  activeWidth = width;
   page.setDefaultNavigationTimeout(90000);
   page.on('console', msg => {
     if (msg.type() === 'error') report.console.push(`${width}: ${msg.text()}`);
@@ -24,6 +41,20 @@ async function newPage(width, height) {
     const error = req.failure()?.errorText ?? '';
     if (error !== 'net::ERR_ABORTED') {
       report.requestFailures.push(`${width}: ${req.url()} ${error}`);
+    }
+  });
+  page.on('response', response => {
+    const url = response.url();
+    const isMap = new URL(url).pathname.endsWith('/universe-map.json');
+    if (response.request().resourceType() !== 'document' && !isMap && response.status() < 400) return;
+    const detail = { width, url, status: response.status(), at: new Date().toISOString() };
+    report.network.push(detail);
+    if (isMap) {
+      networkTasks.push(response.json().then(value => {
+        detail.generatedAt = value.generatedAt;
+        detail.models = value.models?.length;
+        detail.vendors = value.vendors?.length;
+      }).catch(error => { detail.bodyError = error.message; }));
     }
   });
   return page;
@@ -57,7 +88,52 @@ async function overflow(page) {
   return page.evaluate(() => ({ doc: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
 }
 
-for (const width of [1440, 390]) {
+async function mapReady(page, width) {
+  await page.locator('#universe-map').scrollIntoViewIfNeeded();
+  let state;
+  try {
+    const handle = await page.waitForFunction(() => {
+      const section = document.querySelector('#universe-map');
+      if (section?.querySelector('.universe-map-toolbar input')) return { ready: true };
+      const status = section?.querySelector('[role="status"]')?.textContent ?? '';
+      return status.includes('星图加载失败') ? { ready: false, status } : false;
+    }, undefined, { timeout: 30000 });
+    state = await handle.jsonValue();
+  } catch (error) {
+    check(`${width} map ready after navigation`, false, error.message);
+    throw error;
+  }
+  check(`${width} map ready after navigation`, state.ready, state.status ?? '');
+  if (!state.ready) throw new Error(`${width} map loader failed after navigation: ${state.status.trim()}`);
+}
+
+async function captureFailure(error) {
+  const failure = { width: activeWidth, message: error.message, stack: error.stack, url: activePage?.url() };
+  report.errors.push(failure);
+  if (!activePage || activePage.isClosed()) return;
+  try {
+    failure.dom = await withTimeout(activePage.evaluate(() => ({
+      url: location.href,
+      title: document.title,
+      readyState: document.readyState,
+      viewport: { width: innerWidth, height: innerHeight, scrollY },
+      map: document.querySelector('#universe-map')?.outerHTML ?? null,
+      bodyText: document.body?.innerText.slice(0, 4000),
+    })), 4000, 'Failure DOM evaluation');
+  } catch (captureError) { failure.domError = captureError.message; }
+  try {
+    fs.writeFileSync(`${OUT}/failure-dom.html`, await withTimeout(activePage.content(), 4000, 'Failure HTML capture'));
+    failure.domFile = `${OUT}/failure-dom.html`;
+  } catch (captureError) { failure.domFileError = captureError.message; }
+  try {
+    const path = `${OUT}/failure-${activeWidth}.png`;
+    await activePage.screenshot({ path, timeout: 10000 });
+    report.screenshots.push(path);
+    failure.screenshot = path;
+  } catch (captureError) { failure.screenshotError = captureError.message; }
+}
+
+async function verify(width) {
   const height = width === 1440 ? 1000 : 844;
   const page = await newPage(width, height);
   const routes = ['/', '/legacy/', '/universe/', '/universe/leaderboard/', '/universe/models/', '/universe/compare/', '/universe/chronicle/', '/universe/credits/', '/universe/vendor/openai/', '/universe/model/anthropic-claude-fable-5-1/'];
@@ -210,7 +286,7 @@ for (const width of [1440, 390]) {
   await page.locator('#universe-region-east').scrollIntoViewIfNeeded();
   check(`${width} east district reachable by jump`, await page.locator('.universe-district.is-east').isVisible());
 
-  await page.locator('#universe-map').scrollIntoViewIfNeeded();
+  await mapReady(page, width);
   const mapSearch = page.locator('.universe-map-toolbar input');
   await mapSearch.fill('Claude');
   await expect(`${width} map search results`, async () =>
@@ -327,8 +403,28 @@ for (const width of [1440, 390]) {
   await page.close();
 }
 
-await browser.close();
+try {
+  browser = await chromium.launch();
+  for (const width of [1440, 390]) await verify(width);
+} catch (error) {
+  await captureFailure(error);
+} finally {
+  fs.writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 2));
+  try {
+    await withTimeout(browser?.close(), 10000, 'Browser close');
+  } catch (error) {
+    browserCloseFailed = true;
+    report.errors.push({ message: `Browser close failed: ${error.message}` });
+  }
+  try {
+    await withTimeout(Promise.allSettled(networkTasks), 2500, 'Network response collection');
+  } catch (error) {
+    report.errors.push({ message: error.message });
+  }
+}
 fs.writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 2));
 const failed = report.checks.filter(c => !c.ok);
-console.log(JSON.stringify({ checks: report.checks.length, failed, console: report.console, requestFailures: report.requestFailures, routes: report.routes }, null, 2));
-process.exit(failed.length || report.console.length || report.requestFailures.length ? 1 : 0);
+console.log(JSON.stringify({ checks: report.checks.length, failed, console: report.console, requestFailures: report.requestFailures, errors: report.errors, routes: report.routes }, null, 2));
+process.exitCode = failed.length || report.console.length || report.requestFailures.length || report.errors.length ? 1 : 0;
+// A failed close can leave Playwright handles alive after the report is saved.
+if (browserCloseFailed) process.exit(1);
