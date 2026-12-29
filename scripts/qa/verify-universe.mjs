@@ -15,6 +15,7 @@ const report = { console: [], requestFailures: [], checks: [], routes: [], scree
 
 async function newPage(width, height) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  page.setDefaultNavigationTimeout(90000);
   page.on('console', msg => {
     if (msg.type() === 'error') report.console.push(`${width}: ${msg.text()}`);
   });

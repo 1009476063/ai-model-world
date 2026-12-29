@@ -17,6 +17,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeFileAtomic } from '../sync/lib/fsx.ts';
 
 import { baseName, MAX_PER_MODEL, pickVideos, type VideoLibrary, type VideoRecord } from '../../src/lib/videos.ts';
 import type { ModelRecord, WorldSnapshot } from '../../src/lib/types.ts';
@@ -100,7 +101,11 @@ interface SearchItem {
 
 /** 搜索接口认 buvid3，先访问一次首页把 cookie 换出来 */
 async function freshCookie(): Promise<string> {
-  const res = await fetch('https://www.bilibili.com/', { headers: { 'User-Agent': UA } });
+  const res = await fetch('https://www.bilibili.com/', {
+    headers: { 'User-Agent': UA },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) throw new Error(`Bilibili homepage HTTP ${res.status}`);
   const raw = res.headers.getSetCookie?.() ?? [];
   const jar = raw.map((c) => c.split(';')[0]).filter(Boolean);
   return jar.join('; ');
@@ -136,6 +141,7 @@ async function search(keyword: string, cookie: string, page: number): Promise<Se
     signal: AbortSignal.timeout(20000),
     headers: { 'User-Agent': UA, Referer: 'https://search.bilibili.com/', Cookie: cookie },
   });
+  if (!res.ok) throw new Error(`Bilibili search HTTP ${res.status}`);
   const text = await res.text();
   // 风控时返回的是一张 HTML 页，不是 JSON
   if (!text.startsWith('{')) return { kind: 'banned', reason: '返回了非 JSON（风控页）' };
@@ -144,7 +150,7 @@ async function search(keyword: string, cookie: string, page: number): Promise<Se
   if (json.code === -412 || json.code === -799) return { kind: 'banned', reason: `code=${json.code} ${json.message}` };
   if (json.code !== 0) return { kind: 'banned', reason: `code=${json.code} ${json.message}` };
 
-  const result = json.data?.result ?? [];
+  const result = (json.data?.result ?? []).filter((item) => /^BV[A-Za-z0-9]+$/.test(item.bvid));
   return result.length === 0 ? { kind: 'empty' } : { kind: 'ok', items: result.map(toRecord) };
 }
 
@@ -201,7 +207,7 @@ function write(lib: VideoLibrary) {
   lib.fetchedAt = new Date().toISOString();
   // byModel 按 key 排序，避免每次刷新都产生一份顺序不同的 diff
   const sorted = Object.fromEntries(Object.entries(lib.byModel).sort(([a], [b]) => a.localeCompare(b)));
-  fs.writeFileSync(OUT, `${JSON.stringify({ ...lib, byModel: sorted }, null, 2)}\n`);
+  writeFileAtomic(OUT, `${JSON.stringify({ ...lib, byModel: sorted }, null, 2)}\n`);
 }
 
 async function main() {
@@ -215,7 +221,7 @@ async function main() {
   const todo = targets.filter((m) => {
     if (force) return true;
     const got = lib.byModel[m.id];
-    return got == null || Date.parse(got.fetchedAt) < staleBefore;
+    return got == null || !Number.isFinite(Date.parse(got.fetchedAt)) || Date.parse(got.fetchedAt) < staleBefore;
   });
 
   console.log(
@@ -233,7 +239,6 @@ async function main() {
   let ok = 0;
   let empty = 0;
   let interrupted = false;
-  const now = new Date().toISOString();
 
   for (const [i, m] of todo.entries()) {
     /*
@@ -258,7 +263,7 @@ async function main() {
     // 合并了两次搜索时，标题上显示不带日期的那个名字：列表里多数视频讲的是整条线
     const matchedName = base ?? m.name;
 
-    lib.byModel[m.id] = { fetchedAt: now, videos, ...(matchedName !== m.name ? { matchedName } : {}) };
+    lib.byModel[m.id] = { fetchedAt: new Date().toISOString(), videos, ...(matchedName !== m.name ? { matchedName } : {}) };
     if (videos.length > 0) ok += 1;
     else empty += 1;
     // 每个都落盘：被掐断时不丢进度
