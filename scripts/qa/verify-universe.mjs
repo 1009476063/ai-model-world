@@ -140,7 +140,7 @@ for (const width of [1440, 390]) {
    * declared counts from /legacy/ and compare. Immune to data drift, and it now
    * actually tests the thing the hardcoded numbers were standing in for.
    */
-  await page.goto(BASE + LEGACY_PATH, { waitUntil: 'domcontentloaded' });
+  await page.goto(BASE + '/legacy/', { waitUntil: 'domcontentloaded' });
   await ready(page);
   const plazaFacts = await page.evaluate(() => {
     const digits = (node) => Number((node?.textContent ?? '').replace(/\D/g, '')) || 0;
