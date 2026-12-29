@@ -1,8 +1,20 @@
 {
-  "fetchedAt": "2026-09-17T02:11:05.226Z",
+  "fetchedAt": "2026-12-29T06:58:51.835Z",
   "keyword": "测评",
   "authorMid": 12890453,
   "byModel": {
+    "abacusai/smaug-flash": {
+      "fetchedAt": "2026-12-29T06:58:27.403Z",
+      "videos": []
+    },
+    "affine/affine-i-9b": {
+      "fetchedAt": "2026-12-29T06:58:27.403Z",
+      "videos": []
+    },
+    "aleph-alpha/kolibri-1": {
+      "fetchedAt": "2026-12-29T06:58:27.403Z",
+      "videos": []
+    },
     "alibaba/qwen3-235b-a22b-thinking": {
       "fetchedAt": "2026-09-17T01:39:32.241Z",
       "videos": []
