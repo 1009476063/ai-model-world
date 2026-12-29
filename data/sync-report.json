@@ -2012,7 +2012,7 @@
     },
     "liveModels": 815
   },
-  "generatedAt": "2026-12-29T10:25:51.461Z",
+  "generatedAt": "2026-12-29T14:08:28.979Z",
   "livebench": {
     "_note": "LiveBench 官方榜（Apache-2.0，本轮调研里许可证最干净的一份）。release 清单优先从上游仓库的 LIVE_BENCH_RELEASES 常量解析，解析失败才用内置兜底清单——写死清单意味着新 release 不会被自动发现，与「发布后无人维护」的承诺相悖。releasesSkipped 里是题目集换代之前的 release，跨那个断点分数不可比（中位差 27.6 分）。",
     "matchedModels": 163,
@@ -2106,14 +2106,14 @@
   "releaseDateConflicts": [],
   "sources": {
     "derived": {
-      "fetchedAt": "2026-12-29T10:25:51.461Z",
+      "fetchedAt": "2026-12-29T14:08:28.979Z",
       "note": "管线内推导的字段（规模档位、缓存能力、退役判定）",
       "ok": true
     },
     "epoch.ai": {
-      "changedAt": "2026-12-29T10:25:52.080Z",
-      "contentHash": "75c31740a5ae4fc1f70f6a12d5a32885fb850e0a4a2d7ad0bfc237706c6ba5fb",
-      "fetchedAt": "2026-12-29T10:25:52.080Z",
+      "changedAt": "2026-12-29T14:08:30.302Z",
+      "contentHash": "16448ed23e111f217d597931992e2ae1d99b553c818834d10b5c3d6926f07b81",
+      "fetchedAt": "2026-12-29T14:08:30.302Z",
       "note": "ZIP 95 个条目；取到 7/7 个指标；编程赛制 10 个；全榜单 83 个；训练算力 362 行；去重后 466 个模型实体；合规拦截 1 个文件",
       "ok": true,
       "requests": {
@@ -2124,12 +2124,12 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-29T10:25:52.080Z"
+      "verifiedAt": "2026-12-29T14:08:30.302Z"
     },
     "huggingface": {
       "changedAt": "2026-12-29T06:48:00.088Z",
       "contentHash": "103458333f3565344c59569e6f0dbf7cfd9662fe757456809fce1e0bc1a40987",
-      "fetchedAt": "2026-12-29T10:26:05.869Z",
+      "fetchedAt": "2026-12-29T14:08:41.180Z",
       "note": "请求 391 个开源模型，成功 390，失败 1 网络 391 / 304 0 / 回退 0 / 失败 1（缺项 1）",
       "ok": false,
       "requests": {
@@ -2140,7 +2140,7 @@
         "notModified": 0
       },
       "state": "partial",
-      "verifiedAt": "2026-12-29T10:26:05.869Z"
+      "verifiedAt": "2026-12-29T14:08:41.180Z"
     },
     "litellm": {
       "changedAt": "2026-12-29T05:51:39.396Z",
@@ -2156,7 +2156,7 @@
         "notModified": 1
       },
       "state": "not-modified",
-      "verifiedAt": "2026-12-29T10:25:51.929Z"
+      "verifiedAt": "2026-12-29T14:08:30.015Z"
     },
     "livebench": {
       "changedAt": "2026-12-29T05:51:36.459Z",
@@ -2168,16 +2168,16 @@
         "failed": 0,
         "fallback": 0,
         "missing": 0,
-        "network": 14,
-        "notModified": 13
+        "network": 10,
+        "notModified": 17
       },
       "state": "network",
-      "verifiedAt": "2026-12-29T10:25:52.022Z"
+      "verifiedAt": "2026-12-29T14:08:30.169Z"
     },
     "lmarena": {
       "changedAt": "2026-12-29T05:51:36.828Z",
       "contentHash": "b91e2a60a067bc40ff1240c21d946c434e83b2b8dcd1b37eee6d182f5df9ab2c",
-      "fetchedAt": "2026-12-29T10:25:52.596Z",
+      "fetchedAt": "2026-12-29T14:08:30.246Z",
       "note": "7/7 个分榜，共 377 条 Arena 分",
       "ok": true,
       "requests": {
@@ -2188,28 +2188,28 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-29T10:25:52.596Z"
+      "verifiedAt": "2026-12-29T14:08:30.246Z"
     },
     "models.dev": {
-      "changedAt": "2026-12-29T06:47:47.557Z",
-      "contentHash": "2b742e98003048c087bb120c4d5ae9deeb8e6652130dfa2db3c0c7da61f97d18",
-      "fetchedAt": "2026-12-29T06:47:47.557Z",
-      "note": "models.json 737 条；api.json 330 provider / 10883 条；benchmarks[] 1814 条，已拦截 AA 血缘 205 条，非编程口径跳过 952 条",
+      "changedAt": "2026-12-29T14:08:29.161Z",
+      "contentHash": "5c8bd77acf820d29e2f6db6bf777823b2ca2d3ce93f8b6c3fd9ab4e79764087b",
+      "fetchedAt": "2026-12-29T14:08:29.161Z",
+      "note": "models.json 737 条；api.json 330 provider / 10882 条；benchmarks[] 1814 条，已拦截 AA 血缘 205 条，非编程口径跳过 952 条",
       "ok": true,
       "requests": {
         "failed": 0,
         "fallback": 0,
         "missing": 0,
-        "network": 0,
-        "notModified": 2
+        "network": 2,
+        "notModified": 0
       },
-      "state": "not-modified",
-      "verifiedAt": "2026-12-29T10:25:51.569Z"
+      "state": "network",
+      "verifiedAt": "2026-12-29T14:08:29.161Z"
     },
     "openrouter": {
-      "changedAt": "2026-12-29T10:25:51.885Z",
-      "contentHash": "f8b933a4c27c206ba99a274637aca5c7ecb8cda6fab91d34877f375d28e02cf7",
-      "fetchedAt": "2026-12-29T10:25:51.885Z",
+      "changedAt": "2026-12-29T14:08:29.985Z",
+      "contentHash": "8a1ec7cc8f0ac60cda6939a4a8f67d32d0d57bf2d770ced432d017816544895b",
+      "fetchedAt": "2026-12-29T14:08:29.985Z",
       "note": "491 条；已剔除 artificial_analysis 234 处（AA ToS 合规）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
@@ -2220,7 +2220,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-29T10:25:51.885Z"
+      "verifiedAt": "2026-12-29T14:08:29.985Z"
     },
     "override": {
       "fetchedAt": null,
@@ -2228,9 +2228,9 @@
       "ok": true
     },
     "vercel-gateway": {
-      "changedAt": "2026-12-29T05:51:37.070Z",
-      "contentHash": "690377ab898d98096e43f042c1bb7d64388927bb4dd77ba7b5f12e730f6183ac",
-      "fetchedAt": "2026-12-29T10:25:52.065Z",
+      "changedAt": "2026-12-29T14:08:30.213Z",
+      "contentHash": "a12d2ee265962a7b20f54cbdcd62a50405292c61ec7c11d322849170d69b52e5",
+      "fetchedAt": "2026-12-29T14:08:30.213Z",
       "note": "574 条（language 331 条）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
@@ -2241,7 +2241,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-29T10:25:52.065Z"
+      "verifiedAt": "2026-12-29T14:08:30.213Z"
     }
   },
   "trainingCompute": {
