@@ -13,12 +13,12 @@ export function SnapshotStatus({ generatedAt, partialSources }: { generatedAt: s
   }, []);
   useEffect(() => {
     const message = { type: 'model-world-ready', generatedAt };
-    const allowed = new Set(['https://gucci.1661688.xyz']);
+    const allowed = new Set(['https://gucci.1661688.xyz', 'https://gucci-worker.1009476063.workers.dev']);
     const announce = (event: MessageEvent) => {
       if (event.source === window.parent && allowed.has(event.origin) && event.data?.type === 'model-world-ping') window.parent.postMessage(message, event.origin);
     };
     window.addEventListener('message', announce);
-    if (window.parent !== window) window.parent.postMessage(message, 'https://gucci.1661688.xyz');
+    if (window.parent !== window) for (const origin of allowed) window.parent.postMessage(message, origin);
     return () => window.removeEventListener('message', announce);
   }, [generatedAt]);
   const invalid = !Number.isFinite(timestamp) || (now != null && timestamp > now + 300000);
