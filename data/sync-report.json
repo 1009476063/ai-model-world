@@ -2020,7 +2020,7 @@
     },
     "liveModels": 818
   },
-  "generatedAt": "2026-12-30T20:28:16.215Z",
+  "generatedAt": "2026-12-31T08:37:02.777Z",
   "livebench": {
     "_note": "LiveBench 官方榜（Apache-2.0，本轮调研里许可证最干净的一份）。release 清单优先从上游仓库的 LIVE_BENCH_RELEASES 常量解析，解析失败才用内置兜底清单——写死清单意味着新 release 不会被自动发现，与「发布后无人维护」的承诺相悖。releasesSkipped 里是题目集换代之前的 release，跨那个断点分数不可比（中位差 27.6 分）。",
     "matchedModels": 164,
@@ -2114,14 +2114,14 @@
   "releaseDateConflicts": [],
   "sources": {
     "derived": {
-      "fetchedAt": "2026-12-30T20:28:16.215Z",
+      "fetchedAt": "2026-12-31T08:37:02.777Z",
       "note": "管线内推导的字段（规模档位、缓存能力、退役判定）",
       "ok": true
     },
     "epoch.ai": {
-      "changedAt": "2026-12-30T20:28:17.732Z",
-      "contentHash": "a6fe3bf9c741508f73c084403ebd6291f18c5444a64a1c3ee7275f884181eb71",
-      "fetchedAt": "2026-12-30T20:28:17.732Z",
+      "changedAt": "2026-12-31T08:37:03.836Z",
+      "contentHash": "ea3c6f17c3cb79bc800ed6dea958a5d2fb797416a89f10370bb94e3e504485e5",
+      "fetchedAt": "2026-12-31T08:37:03.836Z",
       "note": "ZIP 96 个条目；取到 7/7 个指标；编程赛制 10 个；全榜单 83 个；训练算力 362 行；去重后 467 个模型实体；合规拦截 3 个文件",
       "ok": true,
       "requests": {
@@ -2132,12 +2132,12 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-30T20:28:17.732Z"
+      "verifiedAt": "2026-12-31T08:37:03.836Z"
     },
     "huggingface": {
       "changedAt": "2026-12-29T06:48:00.088Z",
-      "contentHash": "2195926b5f48bb7a5f79929c07c9b30b41fcad7b509b192995ffbe5a56930553",
-      "fetchedAt": "2026-12-30T20:28:29.388Z",
+      "contentHash": "b15c2ef1c85ec3aa4c1042a37955929fbe76acef6723a1f83287a69477240920",
+      "fetchedAt": "2026-12-31T08:37:15.489Z",
       "note": "请求 394 个开源模型，成功 393，失败 1 网络 394 / 304 0 / 回退 0 / 失败 1（缺项 1）",
       "ok": false,
       "requests": {
@@ -2148,13 +2148,13 @@
         "notModified": 0
       },
       "state": "partial",
-      "verifiedAt": "2026-12-30T20:28:29.388Z"
+      "verifiedAt": "2026-12-31T08:37:15.489Z"
     },
     "litellm": {
-      "changedAt": "2026-12-30T20:28:18.882Z",
-      "contentHash": "6ada68ca50094e9c4744ca445d7c3d223e8e0858af9c528583be376c10d031f8",
-      "fetchedAt": "2026-12-30T20:28:18.882Z",
-      "note": "7946 条（对话类 5445 条）；用作新模型的第三方佐证，以及 models.dev 缺项时的定价/上下文兜底",
+      "changedAt": "2026-12-31T08:37:03.638Z",
+      "contentHash": "872d7874eb8bdd0572b1e6af7ec104544e2b7cf537d27af161fba0b9221ae942",
+      "fetchedAt": "2026-12-31T08:37:03.638Z",
+      "note": "7955 条（对话类 5451 条）；用作新模型的第三方佐证，以及 models.dev 缺项时的定价/上下文兜底",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -2164,7 +2164,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-30T20:28:18.882Z"
+      "verifiedAt": "2026-12-31T08:37:03.638Z"
     },
     "livebench": {
       "changedAt": "2026-12-29T06:47:48.625Z",
@@ -2180,13 +2180,13 @@
         "notModified": 27
       },
       "state": "not-modified",
-      "verifiedAt": "2026-12-30T20:28:17.629Z"
+      "verifiedAt": "2026-12-31T08:37:03.776Z"
     },
     "lmarena": {
-      "changedAt": "2026-12-29T05:51:36.828Z",
-      "contentHash": "b91e2a60a067bc40ff1240c21d946c434e83b2b8dcd1b37eee6d182f5df9ab2c",
-      "fetchedAt": "2026-12-30T20:28:17.711Z",
-      "note": "7/7 个分榜，共 377 条 Arena 分",
+      "changedAt": "2026-12-29T06:47:54.870Z",
+      "contentHash": "aacc25086e57df8051c4c4ea592a411e1603fc75829bf4c19612ff3d93d919dd",
+      "fetchedAt": "2026-12-31T08:37:03.781Z",
+      "note": "7/7 个分榜，共 379 条 Arena 分",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -2196,13 +2196,13 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-30T20:28:17.711Z"
+      "verifiedAt": "2026-12-31T08:37:03.781Z"
     },
     "models.dev": {
-      "changedAt": "2026-12-30T20:28:16.555Z",
-      "contentHash": "25b1751089564bbd6d9e921a9bc8b34825380cf28b2ed6b3d3a99afa832a40d0",
-      "fetchedAt": "2026-12-30T20:28:16.555Z",
-      "note": "models.json 740 条；api.json 330 provider / 10895 条；benchmarks[] 1814 条，已拦截 AA 血缘 205 条，非编程口径跳过 952 条",
+      "changedAt": "2026-12-31T08:37:02.933Z",
+      "contentHash": "385d6abffc09e3c56322407f77962add25cf6fb11b8d4b35b1ee76ed18eb1756",
+      "fetchedAt": "2026-12-31T08:37:02.933Z",
+      "note": "models.json 740 条；api.json 330 provider / 10923 条；benchmarks[] 1814 条，已拦截 AA 血缘 205 条，非编程口径跳过 952 条",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -2212,12 +2212,12 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-30T20:28:16.555Z"
+      "verifiedAt": "2026-12-31T08:37:02.933Z"
     },
     "openrouter": {
-      "changedAt": "2026-12-30T20:28:17.555Z",
-      "contentHash": "7c4623dc94ff6d6b7d08049420217132a8d6fa96e7958126ec097e1875b26071",
-      "fetchedAt": "2026-12-30T20:28:17.555Z",
+      "changedAt": "2026-12-31T08:37:03.557Z",
+      "contentHash": "1ff73acc56bc23877da533e4b64028d8852640bd6775ba4fdaa4a5846c70b113",
+      "fetchedAt": "2026-12-31T08:37:03.557Z",
       "note": "491 条；已剔除 artificial_analysis 234 处（AA ToS 合规）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
@@ -2228,7 +2228,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-30T20:28:17.555Z"
+      "verifiedAt": "2026-12-31T08:37:03.557Z"
     },
     "override": {
       "fetchedAt": null,
@@ -2236,10 +2236,10 @@
       "ok": true
     },
     "vercel-gateway": {
-      "changedAt": "2026-12-30T08:40:47.912Z",
-      "contentHash": "b94ac81a925f7ca5eb55c898fd6fd8218b1aac267ff9a11c2e2fc34509607756",
-      "fetchedAt": "2026-12-30T20:28:17.671Z",
-      "note": "574 条（language 331 条）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
+      "changedAt": "2026-12-31T08:37:03.787Z",
+      "contentHash": "336d81152c7799eddf44d7e7de1683ab63fe7aa308ce16f1e667e0b95bff179c",
+      "fetchedAt": "2026-12-31T08:37:03.787Z",
+      "note": "572 条（language 331 条）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -2249,7 +2249,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-30T20:28:17.671Z"
+      "verifiedAt": "2026-12-31T08:37:03.787Z"
     }
   },
   "trainingCompute": {
