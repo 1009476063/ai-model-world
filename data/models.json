@@ -1401,7 +1401,7 @@
       "unit": "pct"
     }
   ],
-  "generatedAt": "2026-12-31T20:43:02.235Z",
+  "generatedAt": "2027-01-01T08:55:36.856Z",
   "models": [
     {
       "benchmarks": {
@@ -11226,7 +11226,7 @@
         "webdev_arena_elo": null
       },
       "capabilities": {
-        "promptCaching": true,
+        "promptCaching": false,
         "reasoning": true,
         "structuredOutput": null,
         "toolCall": true
@@ -11305,7 +11305,7 @@
         "totalB": 27.78
       },
       "pricing": {
-        "cachedInputPerMTok": 0.1,
+        "cachedInputPerMTok": null,
         "inputPerMTok": 0.6,
         "outputPerMTok": 3.6
       },
@@ -11326,7 +11326,6 @@
         "name": "models.dev",
         "openWeights": "models.dev",
         "params.totalB": "huggingface",
-        "pricing.cachedInputPerMTok": "openrouter",
         "pricing.inputPerMTok": "models.dev",
         "pricing.outputPerMTok": "models.dev",
         "releaseDate": "models.dev",
@@ -43131,8 +43130,8 @@
       },
       "pricing": {
         "cachedInputPerMTok": 0.006,
-        "inputPerMTok": 0.24,
-        "outputPerMTok": 0.96
+        "inputPerMTok": 0.24411,
+        "outputPerMTok": 0.97644
       },
       "provenance": {
         "benchmarks.aime": "epoch.ai",
@@ -56549,9 +56548,9 @@
         "totalB": 4.3
       },
       "pricing": {
-        "cachedInputPerMTok": 0.04232,
-        "inputPerMTok": 0.05,
-        "outputPerMTok": 0.1
+        "cachedInputPerMTok": 0.02,
+        "inputPerMTok": 0.0422,
+        "outputPerMTok": 0.0844
       },
       "provenance": {
         "benchmarks.aime": "epoch.ai",
@@ -57083,9 +57082,9 @@
         "totalB": 31.27
       },
       "pricing": {
-        "cachedInputPerMTok": 0.039,
-        "inputPerMTok": 0.079,
-        "outputPerMTok": 0.132
+        "cachedInputPerMTok": 0.029,
+        "inputPerMTok": 0.059,
+        "outputPerMTok": 0.098
       },
       "provenance": {
         "benchmarks.aime": "epoch.ai",
@@ -62262,9 +62261,9 @@
         "totalB": 8.03
       },
       "pricing": {
-        "cachedInputPerMTok": 0.02448,
-        "inputPerMTok": 0.02,
-        "outputPerMTok": 0.05
+        "cachedInputPerMTok": 0.025,
+        "inputPerMTok": 0.05,
+        "outputPerMTok": 0.08
       },
       "provenance": {
         "benchmarks.aime": "epoch.ai",
@@ -70901,12 +70900,13 @@
         "pricing.outputPerMTok": "litellm",
         "releaseDate": "vercel-gateway",
         "releaseDatePrecision": "vercel-gateway",
+        "retiredAt": "derived",
         "scores": "derived",
         "vendorId": "derived"
       },
       "releaseDate": "2024-05-29",
       "releaseDatePrecision": "day",
-      "retiredAt": null,
+      "retiredAt": "2027-01-01",
       "scores": [
         {
           "attribution": "third-party",
@@ -104933,8 +104933,8 @@
       },
       "pricing": {
         "cachedInputPerMTok": 0.09,
-        "inputPerMTok": 0.07935,
-        "outputPerMTok": 0.23
+        "inputPerMTok": 0.07,
+        "outputPerMTok": 0.2
       },
       "provenance": {
         "capabilities.promptCaching": "derived",
@@ -107957,8 +107957,8 @@
       },
       "pricing": {
         "cachedInputPerMTok": null,
-        "inputPerMTok": 0.0011,
-        "outputPerMTok": 0.0011
+        "inputPerMTok": 0.06,
+        "outputPerMTok": 0.24
       },
       "provenance": {
         "capabilities.promptCaching": "derived",
@@ -127854,14 +127854,14 @@
   ],
   "sources": {
     "derived": {
-      "fetchedAt": "2026-12-31T20:43:02.235Z",
+      "fetchedAt": "2027-01-01T08:55:36.856Z",
       "note": "管线内推导的字段（规模档位、缓存能力、退役判定）",
       "ok": true
     },
     "epoch.ai": {
-      "changedAt": "2026-12-31T20:43:03.103Z",
-      "contentHash": "535edc1d5101c8905e1c140cf6f6260742adf29e9b7f7bce308d8a4960f07670",
-      "fetchedAt": "2026-12-31T20:43:03.103Z",
+      "changedAt": "2027-01-01T08:55:37.898Z",
+      "contentHash": "e649bf666745513272d7f0690df5403e8bf28ac888c5fd59821c34659bfa1f96",
+      "fetchedAt": "2027-01-01T08:55:37.898Z",
       "note": "ZIP 96 个条目；取到 7/7 个指标；编程赛制 10 个；全榜单 83 个；训练算力 362 行；去重后 467 个模型实体；合规拦截 3 个文件",
       "ok": true,
       "requests": {
@@ -127872,12 +127872,12 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:03.103Z"
+      "verifiedAt": "2027-01-01T08:55:37.898Z"
     },
     "huggingface": {
       "changedAt": "2026-12-29T06:48:00.088Z",
       "contentHash": "6391392af0c7e0b3eaf2ada424dc25a394ff6cf446f549d1591bfb996ba8a4f2",
-      "fetchedAt": "2026-12-31T20:43:15.335Z",
+      "fetchedAt": "2027-01-01T08:55:50.479Z",
       "note": "请求 395 个开源模型，成功 394，失败 1 网络 395 / 304 0 / 回退 0 / 失败 1（缺项 1）",
       "ok": false,
       "requests": {
@@ -127888,13 +127888,13 @@
         "notModified": 0
       },
       "state": "partial",
-      "verifiedAt": "2026-12-31T20:43:15.335Z"
+      "verifiedAt": "2027-01-01T08:55:50.479Z"
     },
     "litellm": {
-      "changedAt": "2026-12-31T20:43:02.944Z",
-      "contentHash": "853690827bd6703cb03ffe8be5111ea27c7e5a0d972ad05fb166794fd20be8d4",
-      "fetchedAt": "2026-12-31T20:43:02.944Z",
-      "note": "7958 条（对话类 5454 条）；用作新模型的第三方佐证，以及 models.dev 缺项时的定价/上下文兜底",
+      "changedAt": "2027-01-01T08:55:37.707Z",
+      "contentHash": "253cf6694d80222a08ded641ed1bc28bb1e106e1a48d0a05279dde3deb259ab3",
+      "fetchedAt": "2027-01-01T08:55:37.707Z",
+      "note": "8026 条（对话类 5517 条）；用作新模型的第三方佐证，以及 models.dev 缺项时的定价/上下文兜底",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -127904,7 +127904,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:02.944Z"
+      "verifiedAt": "2027-01-01T08:55:37.707Z"
     },
     "livebench": {
       "changedAt": "2026-12-29T06:47:48.625Z",
@@ -127920,12 +127920,12 @@
         "notModified": 27
       },
       "state": "not-modified",
-      "verifiedAt": "2026-12-31T20:43:03.087Z"
+      "verifiedAt": "2027-01-01T08:55:37.662Z"
     },
     "lmarena": {
       "changedAt": "2026-12-29T06:47:54.870Z",
       "contentHash": "aacc25086e57df8051c4c4ea592a411e1603fc75829bf4c19612ff3d93d919dd",
-      "fetchedAt": "2026-12-31T20:43:03.459Z",
+      "fetchedAt": "2027-01-01T08:55:38.333Z",
       "note": "7/7 个分榜，共 379 条 Arena 分",
       "ok": true,
       "requests": {
@@ -127936,13 +127936,13 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:03.459Z"
+      "verifiedAt": "2027-01-01T08:55:38.333Z"
     },
     "models.dev": {
-      "changedAt": "2026-12-31T20:43:02.377Z",
-      "contentHash": "b8809f3b17125173eb31d3a88e69c57ca4e070961d8575bdd012703c14e53369",
-      "fetchedAt": "2026-12-31T20:43:02.377Z",
-      "note": "models.json 741 条；api.json 330 provider / 10941 条；benchmarks[] 1814 条，已拦截 AA 血缘 205 条，非编程口径跳过 952 条",
+      "changedAt": "2027-01-01T08:55:37.050Z",
+      "contentHash": "2c79056144fbb55e73d8942d30125f527b4bceafa543cc49cba6af8b57ccd7f6",
+      "fetchedAt": "2027-01-01T08:55:37.050Z",
+      "note": "models.json 741 条；api.json 330 provider / 10944 条；benchmarks[] 1814 条，已拦截 AA 血缘 205 条，非编程口径跳过 952 条",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -127952,12 +127952,12 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:02.377Z"
+      "verifiedAt": "2027-01-01T08:55:37.050Z"
     },
     "openrouter": {
-      "changedAt": "2026-12-31T20:43:02.889Z",
-      "contentHash": "d145fb6f102693f8d1558cc2b432d2c4fa5b645c97d608304ff8de415ce5bee7",
-      "fetchedAt": "2026-12-31T20:43:02.889Z",
+      "changedAt": "2027-01-01T08:55:37.631Z",
+      "contentHash": "87f2e81e60c799937fa4e2cc2730cad8729930ec8980a77e2896765f9de16116",
+      "fetchedAt": "2027-01-01T08:55:37.631Z",
       "note": "489 条；已剔除 artificial_analysis 234 处（AA ToS 合规）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
@@ -127968,7 +127968,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:02.889Z"
+      "verifiedAt": "2027-01-01T08:55:37.631Z"
     },
     "override": {
       "fetchedAt": null,
@@ -127976,10 +127976,10 @@
       "ok": true
     },
     "vercel-gateway": {
-      "changedAt": "2026-12-31T08:37:03.787Z",
-      "contentHash": "336d81152c7799eddf44d7e7de1683ab63fe7aa308ce16f1e667e0b95bff179c",
-      "fetchedAt": "2026-12-31T20:43:03.538Z",
-      "note": "572 条（language 331 条）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
+      "changedAt": "2027-01-01T08:55:38.376Z",
+      "contentHash": "a5055278bd20ae052d6f674a9ea4bcb29ee46351e90f73515d0d5714227fa2cf",
+      "fetchedAt": "2027-01-01T08:55:38.376Z",
+      "note": "571 条（language 330 条）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -127989,7 +127989,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:03.538Z"
+      "verifiedAt": "2027-01-01T08:55:38.376Z"
     }
   },
   "vendors": [

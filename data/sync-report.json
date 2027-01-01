@@ -3,17 +3,19 @@
   "changes": {
     "renamed": [],
     "resurrected": [],
-    "retired": []
+    "retired": [
+      "mistral/codestral"
+    ]
   },
   "coding": {
     "_note": "ModelRecord.coding[] 的落地情况。一个赛制一条成绩，跨赛制永不混算。byLeague 是「该赛制覆盖了几个模型」，各赛制之间会重叠（一个模型可以有多条成绩）。flagship 是广场首屏当家门面的命中率——全站覆盖率会被长尾微调模型稀释，首屏才是用户真正看到的东西；without 如实列出仍然没有任何编程成绩的门面。modelsOnlyElo 是只有 WebDev Arena Elo、没有任何百分数成绩的模型：它们能排名，但读不出「解决了几成任务」，前端别把 Elo 塞进百分数的分位池。",
     "byAttribution": {
-      "third-party": 1144,
+      "third-party": 1142,
       "vendor-self-reported": 285
     },
     "byLeague": {
-      "aider_polyglot": 60,
-      "ale_bench": 170,
+      "aider_polyglot": 59,
+      "ale_bench": 169,
       "algotune": 27,
       "claw_eval": 6,
       "cursorbench": 15,
@@ -47,8 +49,8 @@
     },
     "byUnit": {
       "elo": 136,
-      "index": 197,
-      "pct": 1096
+      "index": 196,
+      "pct": 1095
     },
     "flagship": {
       "total": 42,
@@ -83,9 +85,9 @@
         "xiaomi/mimo-v2.6-pro-mopd"
       ]
     },
-    "liveModels": 819,
+    "liveModels": 818,
     "modelsOnlyElo": 31,
-    "modelsWithAny": 313
+    "modelsWithAny": 312
   },
   "codingLeaguesBlocked": {
     "_note": "通过了合规过滤、但因为口径不是「写代码 / 软件工程」而没有进入 coding[] 的榜单，以及因为血缘指向 Artificial Analysis / LMArena 而被拦掉的条数。逐条理由写在 scripts/sync/sources/models-dev.ts 的 CODING_LEAGUES 与 sources/epoch.ts 的 CODING_BENCHMARKS 上方。",
@@ -127,12 +129,12 @@
     "fromModelsDev": 741,
     "models": 874,
     "pendingDiscoveries": 84,
-    "promotedDiscoveries": 78,
+    "promotedDiscoveries": 77,
     "quickPromotedDiscoveries": 19,
     "releaseDateOutliersDropped": 22,
     "resurrected": 0,
-    "retiredThisRun": 0,
-    "retiredTotal": 55,
+    "retiredThisRun": 1,
+    "retiredTotal": 56,
     "vendors": 108
   },
   "coverage": {
@@ -297,8 +299,8 @@
       "total": 874
     },
     "pricing.cachedInputPerMTok": {
-      "filled": 530,
-      "pct": 60.6,
+      "filled": 529,
+      "pct": 60.5,
       "total": 874
     },
     "pricing.inputPerMTok": {
@@ -1974,11 +1976,11 @@
   "fallbackCoverage": {
     "_note": "models.dev 缺项时的兜底源贡献（存活模型口径）。before 是只认 models.dev 时的覆盖数，after 是兜底之后。仲裁顺序：定价 models.dev → LiteLLM → OpenRouter → Vercel；上下文 / 最大输出 / 模态 models.dev → OpenRouter → Vercel → LiteLLM。LiteLLM 只在第一方 provider 有条目、或所有托管商条目一致时才采信；图像/语音按张按分钟的价一律不折算。OpenRouter 的 benchmarks.* 已整段剔除，兜底只读 pricing / context_length / architecture。",
     "after": {
-      "contextWindow": 807,
-      "maxOutput": 773,
-      "modalities": 819,
-      "pricing.inputPerMTok": 667,
-      "pricing.outputPerMTok": 657
+      "contextWindow": 806,
+      "maxOutput": 772,
+      "modalities": 818,
+      "pricing.inputPerMTok": 666,
+      "pricing.outputPerMTok": 656
     },
     "before": {
       "contextWindow": 725,
@@ -1991,36 +1993,36 @@
       "contextWindow": {
         "litellm": 4,
         "openrouter": 42,
-        "vercel-gateway": 36
+        "vercel-gateway": 35
       },
       "maxOutput": {
         "litellm": 6,
         "openrouter": 42,
-        "vercel-gateway": 36
+        "vercel-gateway": 35
       },
       "modalities": {
         "openrouter": 42,
-        "vercel-gateway": 36
+        "vercel-gateway": 35
       },
       "pricing.cachedInputPerMTok": {
         "litellm": 60,
-        "openrouter": 28,
-        "vercel-gateway": 13
+        "openrouter": 27,
+        "vercel-gateway": 12
       },
       "pricing.inputPerMTok": {
-        "litellm": 83,
+        "litellm": 82,
         "openrouter": 30,
         "vercel-gateway": 13
       },
       "pricing.outputPerMTok": {
-        "litellm": 80,
+        "litellm": 79,
         "openrouter": 30,
         "vercel-gateway": 13
       }
     },
-    "liveModels": 819
+    "liveModels": 818
   },
-  "generatedAt": "2026-12-31T20:43:02.235Z",
+  "generatedAt": "2027-01-01T08:55:36.856Z",
   "livebench": {
     "_note": "LiveBench 官方榜（Apache-2.0，本轮调研里许可证最干净的一份）。release 清单优先从上游仓库的 LIVE_BENCH_RELEASES 常量解析，解析失败才用内置兜底清单——写死清单意味着新 release 不会被自动发现，与「发布后无人维护」的承诺相悖。releasesSkipped 里是题目集换代之前的 release，跨那个断点分数不可比（中位差 27.6 分）。",
     "matchedModels": 164,
@@ -2114,14 +2116,14 @@
   "releaseDateConflicts": [],
   "sources": {
     "derived": {
-      "fetchedAt": "2026-12-31T20:43:02.235Z",
+      "fetchedAt": "2027-01-01T08:55:36.856Z",
       "note": "管线内推导的字段（规模档位、缓存能力、退役判定）",
       "ok": true
     },
     "epoch.ai": {
-      "changedAt": "2026-12-31T20:43:03.103Z",
-      "contentHash": "535edc1d5101c8905e1c140cf6f6260742adf29e9b7f7bce308d8a4960f07670",
-      "fetchedAt": "2026-12-31T20:43:03.103Z",
+      "changedAt": "2027-01-01T08:55:37.898Z",
+      "contentHash": "e649bf666745513272d7f0690df5403e8bf28ac888c5fd59821c34659bfa1f96",
+      "fetchedAt": "2027-01-01T08:55:37.898Z",
       "note": "ZIP 96 个条目；取到 7/7 个指标；编程赛制 10 个；全榜单 83 个；训练算力 362 行；去重后 467 个模型实体；合规拦截 3 个文件",
       "ok": true,
       "requests": {
@@ -2132,12 +2134,12 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:03.103Z"
+      "verifiedAt": "2027-01-01T08:55:37.898Z"
     },
     "huggingface": {
       "changedAt": "2026-12-29T06:48:00.088Z",
       "contentHash": "6391392af0c7e0b3eaf2ada424dc25a394ff6cf446f549d1591bfb996ba8a4f2",
-      "fetchedAt": "2026-12-31T20:43:15.335Z",
+      "fetchedAt": "2027-01-01T08:55:50.479Z",
       "note": "请求 395 个开源模型，成功 394，失败 1 网络 395 / 304 0 / 回退 0 / 失败 1（缺项 1）",
       "ok": false,
       "requests": {
@@ -2148,13 +2150,13 @@
         "notModified": 0
       },
       "state": "partial",
-      "verifiedAt": "2026-12-31T20:43:15.335Z"
+      "verifiedAt": "2027-01-01T08:55:50.479Z"
     },
     "litellm": {
-      "changedAt": "2026-12-31T20:43:02.944Z",
-      "contentHash": "853690827bd6703cb03ffe8be5111ea27c7e5a0d972ad05fb166794fd20be8d4",
-      "fetchedAt": "2026-12-31T20:43:02.944Z",
-      "note": "7958 条（对话类 5454 条）；用作新模型的第三方佐证，以及 models.dev 缺项时的定价/上下文兜底",
+      "changedAt": "2027-01-01T08:55:37.707Z",
+      "contentHash": "253cf6694d80222a08ded641ed1bc28bb1e106e1a48d0a05279dde3deb259ab3",
+      "fetchedAt": "2027-01-01T08:55:37.707Z",
+      "note": "8026 条（对话类 5517 条）；用作新模型的第三方佐证，以及 models.dev 缺项时的定价/上下文兜底",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -2164,7 +2166,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:02.944Z"
+      "verifiedAt": "2027-01-01T08:55:37.707Z"
     },
     "livebench": {
       "changedAt": "2026-12-29T06:47:48.625Z",
@@ -2180,12 +2182,12 @@
         "notModified": 27
       },
       "state": "not-modified",
-      "verifiedAt": "2026-12-31T20:43:03.087Z"
+      "verifiedAt": "2027-01-01T08:55:37.662Z"
     },
     "lmarena": {
       "changedAt": "2026-12-29T06:47:54.870Z",
       "contentHash": "aacc25086e57df8051c4c4ea592a411e1603fc75829bf4c19612ff3d93d919dd",
-      "fetchedAt": "2026-12-31T20:43:03.459Z",
+      "fetchedAt": "2027-01-01T08:55:38.333Z",
       "note": "7/7 个分榜，共 379 条 Arena 分",
       "ok": true,
       "requests": {
@@ -2196,13 +2198,13 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:03.459Z"
+      "verifiedAt": "2027-01-01T08:55:38.333Z"
     },
     "models.dev": {
-      "changedAt": "2026-12-31T20:43:02.377Z",
-      "contentHash": "b8809f3b17125173eb31d3a88e69c57ca4e070961d8575bdd012703c14e53369",
-      "fetchedAt": "2026-12-31T20:43:02.377Z",
-      "note": "models.json 741 条；api.json 330 provider / 10941 条；benchmarks[] 1814 条，已拦截 AA 血缘 205 条，非编程口径跳过 952 条",
+      "changedAt": "2027-01-01T08:55:37.050Z",
+      "contentHash": "2c79056144fbb55e73d8942d30125f527b4bceafa543cc49cba6af8b57ccd7f6",
+      "fetchedAt": "2027-01-01T08:55:37.050Z",
+      "note": "models.json 741 条；api.json 330 provider / 10944 条；benchmarks[] 1814 条，已拦截 AA 血缘 205 条，非编程口径跳过 952 条",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -2212,12 +2214,12 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:02.377Z"
+      "verifiedAt": "2027-01-01T08:55:37.050Z"
     },
     "openrouter": {
-      "changedAt": "2026-12-31T20:43:02.889Z",
-      "contentHash": "d145fb6f102693f8d1558cc2b432d2c4fa5b645c97d608304ff8de415ce5bee7",
-      "fetchedAt": "2026-12-31T20:43:02.889Z",
+      "changedAt": "2027-01-01T08:55:37.631Z",
+      "contentHash": "87f2e81e60c799937fa4e2cc2730cad8729930ec8980a77e2896765f9de16116",
+      "fetchedAt": "2027-01-01T08:55:37.631Z",
       "note": "489 条；已剔除 artificial_analysis 234 处（AA ToS 合规）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
@@ -2228,7 +2230,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:02.889Z"
+      "verifiedAt": "2027-01-01T08:55:37.631Z"
     },
     "override": {
       "fetchedAt": null,
@@ -2236,10 +2238,10 @@
       "ok": true
     },
     "vercel-gateway": {
-      "changedAt": "2026-12-31T08:37:03.787Z",
-      "contentHash": "336d81152c7799eddf44d7e7de1683ab63fe7aa308ce16f1e667e0b95bff179c",
-      "fetchedAt": "2026-12-31T20:43:03.538Z",
-      "note": "572 条（language 331 条）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
+      "changedAt": "2027-01-01T08:55:38.376Z",
+      "contentHash": "a5055278bd20ae052d6f674a9ea4bcb29ee46351e90f73515d0d5714227fa2cf",
+      "fetchedAt": "2027-01-01T08:55:38.376Z",
+      "note": "571 条（language 330 条）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -2249,7 +2251,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2026-12-31T20:43:03.538Z"
+      "verifiedAt": "2027-01-01T08:55:38.376Z"
     }
   },
   "trainingCompute": {
@@ -2362,7 +2364,7 @@
         "xai/grok-4.7"
       ]
     },
-    "liveModels": 819,
+    "liveModels": 818,
     "upstreamRows": 362,
     "withFlop": 97
   },
