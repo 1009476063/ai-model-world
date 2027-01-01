@@ -3,14 +3,12 @@
   "changes": {
     "renamed": [],
     "resurrected": [],
-    "retired": [
-      "mistral/codestral"
-    ]
+    "retired": []
   },
   "coding": {
     "_note": "ModelRecord.coding[] 的落地情况。一个赛制一条成绩，跨赛制永不混算。byLeague 是「该赛制覆盖了几个模型」，各赛制之间会重叠（一个模型可以有多条成绩）。flagship 是广场首屏当家门面的命中率——全站覆盖率会被长尾微调模型稀释，首屏才是用户真正看到的东西；without 如实列出仍然没有任何编程成绩的门面。modelsOnlyElo 是只有 WebDev Arena Elo、没有任何百分数成绩的模型：它们能排名，但读不出「解决了几成任务」，前端别把 Elo 塞进百分数的分位池。",
     "byAttribution": {
-      "third-party": 1142,
+      "third-party": 1143,
       "vendor-self-reported": 285
     },
     "byLeague": {
@@ -29,7 +27,7 @@
       "livecodebench": 8,
       "livecodebench_pro": 2,
       "livecodebench_v6": 3,
-      "mirrorcode": 56,
+      "mirrorcode": 57,
       "mle_bench": 2,
       "nl2repo": 17,
       "program_bench": 3,
@@ -50,7 +48,7 @@
     "byUnit": {
       "elo": 136,
       "index": 196,
-      "pct": 1095
+      "pct": 1096
     },
     "flagship": {
       "total": 42,
@@ -85,7 +83,7 @@
         "xiaomi/mimo-v2.6-pro-mopd"
       ]
     },
-    "liveModels": 818,
+    "liveModels": 819,
     "modelsOnlyElo": 31,
     "modelsWithAny": 312
   },
@@ -127,221 +125,221 @@
   "counts": {
     "epochParamStrippedMatches": 4,
     "fromModelsDev": 741,
-    "models": 874,
+    "models": 875,
     "pendingDiscoveries": 84,
-    "promotedDiscoveries": 77,
+    "promotedDiscoveries": 78,
     "quickPromotedDiscoveries": 19,
     "releaseDateOutliersDropped": 22,
     "resurrected": 0,
-    "retiredThisRun": 1,
+    "retiredThisRun": 0,
     "retiredTotal": 56,
-    "vendors": 108
+    "vendors": 109
   },
   "coverage": {
     "benchmarks.aime": {
       "filled": 232,
       "pct": 26.5,
-      "total": 874
+      "total": 875
     },
     "benchmarks.arc_agi_2": {
       "filled": 134,
       "pct": 15.3,
-      "total": 874
+      "total": 875
     },
     "benchmarks.eci": {
       "filled": 241,
-      "pct": 27.6,
-      "total": 874
+      "pct": 27.5,
+      "total": 875
     },
     "benchmarks.fiction_live": {
       "filled": 46,
       "pct": 5.3,
-      "total": 874
+      "total": 875
     },
     "benchmarks.gpqa_diamond": {
       "filled": 233,
-      "pct": 26.7,
-      "total": 874
+      "pct": 26.6,
+      "total": 875
     },
     "benchmarks.swe_bench_pro": {
       "filled": 83,
       "pct": 9.5,
-      "total": 874
+      "total": 875
     },
     "benchmarks.swe_bench_vendor": {
       "filled": 47,
       "pct": 5.4,
-      "total": 874
+      "total": 875
     },
     "benchmarks.swe_bench_verified": {
       "filled": 48,
       "pct": 5.5,
-      "total": 874
+      "total": 875
     },
     "benchmarks.webdev_arena_elo": {
       "filled": 138,
       "pct": 15.8,
-      "total": 874
+      "total": 875
     },
     "benchmarks.任一编程信号": {
       "filled": 137,
       "pct": 15.7,
-      "total": 874
+      "total": 875
     },
     "benchmarks.任一编程信号(含 WebDev Arena)": {
       "filled": 196,
       "pct": 22.4,
-      "total": 874
+      "total": 875
     },
     "capabilities.promptCaching": {
-      "filled": 709,
+      "filled": 710,
       "pct": 81.1,
-      "total": 874
+      "total": 875
     },
     "capabilities.reasoning": {
       "filled": 751,
-      "pct": 85.9,
-      "total": 874
+      "pct": 85.8,
+      "total": 875
     },
     "capabilities.structuredOutput": {
       "filled": 1,
       "pct": 0.1,
-      "total": 874
+      "total": 875
     },
     "capabilities.toolCall": {
       "filled": 751,
-      "pct": 85.9,
-      "total": 874
+      "pct": 85.8,
+      "total": 875
     },
     "coding.两条以上赛制": {
       "filled": 266,
       "pct": 30.4,
-      "total": 874
+      "total": 875
     },
     "coding.任一百分数成绩": {
       "filled": 288,
-      "pct": 33,
-      "total": 874
+      "pct": 32.9,
+      "total": 875
     },
     "coding.任一编程成绩": {
       "filled": 320,
       "pct": 36.6,
-      "total": 874
+      "total": 875
     },
     "coding.有第三方复核成绩": {
       "filled": 285,
       "pct": 32.6,
-      "total": 874
+      "total": 875
     },
     "contextWindow": {
-      "filled": 862,
+      "filled": 863,
       "pct": 98.6,
-      "total": 874
+      "total": 875
     },
     "id": {
-      "filled": 874,
+      "filled": 875,
       "pct": 100,
-      "total": 874
+      "total": 875
     },
     "knowledgeCutoff": {
       "filled": 328,
       "pct": 37.5,
-      "total": 874
+      "total": 875
     },
     "license": {
       "filled": 367,
-      "pct": 42,
-      "total": 874
+      "pct": 41.9,
+      "total": 875
     },
     "maxOutput": {
-      "filled": 827,
+      "filled": 828,
       "pct": 94.6,
-      "total": 874
+      "total": 875
     },
     "modalities.input": {
-      "filled": 874,
+      "filled": 875,
       "pct": 100,
-      "total": 874
+      "total": 875
     },
     "modalities.output": {
-      "filled": 874,
+      "filled": 875,
       "pct": 100,
-      "total": 874
+      "total": 875
     },
     "name": {
-      "filled": 874,
+      "filled": 875,
       "pct": 100,
-      "total": 874
+      "total": 875
     },
     "openWeights": {
       "filled": 751,
-      "pct": 85.9,
-      "total": 874
+      "pct": 85.8,
+      "total": 875
     },
     "params.activeB": {
       "filled": 45,
       "pct": 5.1,
-      "total": 874
+      "total": 875
     },
     "params.confidence!=unknown": {
-      "filled": 811,
+      "filled": 812,
       "pct": 92.8,
-      "total": 874
+      "total": 875
     },
     "params.sizeTier": {
-      "filled": 403,
-      "pct": 46.1,
-      "total": 874
+      "filled": 404,
+      "pct": 46.2,
+      "total": 875
     },
     "params.totalB": {
       "filled": 408,
-      "pct": 46.7,
-      "total": 874
+      "pct": 46.6,
+      "total": 875
     },
     "pricing.cachedInputPerMTok": {
-      "filled": 529,
-      "pct": 60.5,
-      "total": 874
+      "filled": 531,
+      "pct": 60.7,
+      "total": 875
     },
     "pricing.inputPerMTok": {
-      "filled": 708,
+      "filled": 709,
       "pct": 81,
-      "total": 874
+      "total": 875
     },
     "pricing.outputPerMTok": {
-      "filled": 697,
-      "pct": 79.7,
-      "total": 874
+      "filled": 698,
+      "pct": 79.8,
+      "total": 875
     },
     "releaseDate": {
-      "filled": 874,
+      "filled": 875,
       "pct": 100,
-      "total": 874
+      "total": 875
     },
     "releaseDatePrecision.day": {
-      "filled": 870,
+      "filled": 871,
       "pct": 99.5,
-      "total": 874
+      "total": 875
     },
     "scores.三条以上榜单": {
       "filled": 337,
-      "pct": 38.6,
-      "total": 874
+      "pct": 38.5,
+      "total": 875
     },
     "scores.任一成绩": {
       "filled": 436,
-      "pct": 49.9,
-      "total": 874
+      "pct": 49.8,
+      "total": 875
     },
     "trainingComputeFlop": {
       "filled": 100,
       "pct": 11.4,
-      "total": 874
+      "total": 875
     },
     "vendorId": {
-      "filled": 874,
+      "filled": 875,
       "pct": 100,
-      "total": 874
+      "total": 875
     }
   },
   "epochBenchmarkRows": {
@@ -364,7 +362,7 @@
     "frontier_code": 42,
     "frontier_swe": 27,
     "gso": 33,
-    "mirrorcode": 59,
+    "mirrorcode": 61,
     "terminal_bench_2_0": 137
   },
   "epochFilesSkipped": {
@@ -1179,12 +1177,12 @@
         "curated": true,
         "file": "mirrorcode.csv",
         "inEci": true,
-        "landed": 56,
+        "landed": 57,
         "multiplier": 100,
         "outOfRange": 0,
-        "rows": 59,
+        "rows": 61,
         "scoreColumn": "mean_score",
-        "scored": 59,
+        "scored": 61,
         "selfRun": true,
         "supersededBy": null,
         "unit": "pct",
@@ -1976,11 +1974,11 @@
   "fallbackCoverage": {
     "_note": "models.dev 缺项时的兜底源贡献（存活模型口径）。before 是只认 models.dev 时的覆盖数，after 是兜底之后。仲裁顺序：定价 models.dev → LiteLLM → OpenRouter → Vercel；上下文 / 最大输出 / 模态 models.dev → OpenRouter → Vercel → LiteLLM。LiteLLM 只在第一方 provider 有条目、或所有托管商条目一致时才采信；图像/语音按张按分钟的价一律不折算。OpenRouter 的 benchmarks.* 已整段剔除，兜底只读 pricing / context_length / architecture。",
     "after": {
-      "contextWindow": 806,
-      "maxOutput": 772,
-      "modalities": 818,
-      "pricing.inputPerMTok": 666,
-      "pricing.outputPerMTok": 656
+      "contextWindow": 807,
+      "maxOutput": 773,
+      "modalities": 819,
+      "pricing.inputPerMTok": 667,
+      "pricing.outputPerMTok": 657
     },
     "before": {
       "contextWindow": 725,
@@ -1992,37 +1990,37 @@
     "bySource": {
       "contextWindow": {
         "litellm": 4,
-        "openrouter": 42,
+        "openrouter": 43,
         "vercel-gateway": 35
       },
       "maxOutput": {
         "litellm": 6,
-        "openrouter": 42,
+        "openrouter": 43,
         "vercel-gateway": 35
       },
       "modalities": {
-        "openrouter": 42,
+        "openrouter": 43,
         "vercel-gateway": 35
       },
       "pricing.cachedInputPerMTok": {
-        "litellm": 60,
-        "openrouter": 27,
+        "litellm": 61,
+        "openrouter": 28,
         "vercel-gateway": 12
       },
       "pricing.inputPerMTok": {
         "litellm": 82,
-        "openrouter": 30,
+        "openrouter": 31,
         "vercel-gateway": 13
       },
       "pricing.outputPerMTok": {
         "litellm": 79,
-        "openrouter": 30,
+        "openrouter": 31,
         "vercel-gateway": 13
       }
     },
-    "liveModels": 818
+    "liveModels": 819
   },
-  "generatedAt": "2027-01-01T08:55:36.856Z",
+  "generatedAt": "2027-01-01T21:01:01.714Z",
   "livebench": {
     "_note": "LiveBench 官方榜（Apache-2.0，本轮调研里许可证最干净的一份）。release 清单优先从上游仓库的 LIVE_BENCH_RELEASES 常量解析，解析失败才用内置兜底清单——写死清单意味着新 release 不会被自动发现，与「发布后无人维护」的承诺相悖。releasesSkipped 里是题目集换代之前的 release，跨那个断点分数不可比（中位差 27.6 分）。",
     "matchedModels": 164,
@@ -2116,14 +2114,14 @@
   "releaseDateConflicts": [],
   "sources": {
     "derived": {
-      "fetchedAt": "2027-01-01T08:55:36.856Z",
+      "fetchedAt": "2027-01-01T21:01:01.714Z",
       "note": "管线内推导的字段（规模档位、缓存能力、退役判定）",
       "ok": true
     },
     "epoch.ai": {
-      "changedAt": "2027-01-01T08:55:37.898Z",
-      "contentHash": "e649bf666745513272d7f0690df5403e8bf28ac888c5fd59821c34659bfa1f96",
-      "fetchedAt": "2027-01-01T08:55:37.898Z",
+      "changedAt": "2027-01-01T21:01:02.419Z",
+      "contentHash": "bee31b726148b2665051f97494dfd8a5c2f9b72bbc86c8d30b9bbe699c8859f4",
+      "fetchedAt": "2027-01-01T21:01:02.419Z",
       "note": "ZIP 96 个条目；取到 7/7 个指标；编程赛制 10 个；全榜单 83 个；训练算力 362 行；去重后 467 个模型实体；合规拦截 3 个文件",
       "ok": true,
       "requests": {
@@ -2134,12 +2132,12 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2027-01-01T08:55:37.898Z"
+      "verifiedAt": "2027-01-01T21:01:02.419Z"
     },
     "huggingface": {
       "changedAt": "2026-12-29T06:48:00.088Z",
       "contentHash": "6391392af0c7e0b3eaf2ada424dc25a394ff6cf446f549d1591bfb996ba8a4f2",
-      "fetchedAt": "2027-01-01T08:55:50.479Z",
+      "fetchedAt": "2027-01-01T21:01:14.058Z",
       "note": "请求 395 个开源模型，成功 394，失败 1 网络 395 / 304 0 / 回退 0 / 失败 1（缺项 1）",
       "ok": false,
       "requests": {
@@ -2150,12 +2148,12 @@
         "notModified": 0
       },
       "state": "partial",
-      "verifiedAt": "2027-01-01T08:55:50.479Z"
+      "verifiedAt": "2027-01-01T21:01:14.058Z"
     },
     "litellm": {
-      "changedAt": "2027-01-01T08:55:37.707Z",
-      "contentHash": "253cf6694d80222a08ded641ed1bc28bb1e106e1a48d0a05279dde3deb259ab3",
-      "fetchedAt": "2027-01-01T08:55:37.707Z",
+      "changedAt": "2027-01-01T21:01:02.730Z",
+      "contentHash": "f1fc142e0659a66598d0a8435a68cdb34725acc4ce9831f9afd849c8771d5416",
+      "fetchedAt": "2027-01-01T21:01:02.730Z",
       "note": "8026 条（对话类 5517 条）；用作新模型的第三方佐证，以及 models.dev 缺项时的定价/上下文兜底",
       "ok": true,
       "requests": {
@@ -2166,7 +2164,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2027-01-01T08:55:37.707Z"
+      "verifiedAt": "2027-01-01T21:01:02.730Z"
     },
     "livebench": {
       "changedAt": "2026-12-29T06:47:48.625Z",
@@ -2182,12 +2180,12 @@
         "notModified": 27
       },
       "state": "not-modified",
-      "verifiedAt": "2027-01-01T08:55:37.662Z"
+      "verifiedAt": "2027-01-01T21:01:02.702Z"
     },
     "lmarena": {
       "changedAt": "2026-12-29T06:47:54.870Z",
       "contentHash": "aacc25086e57df8051c4c4ea592a411e1603fc75829bf4c19612ff3d93d919dd",
-      "fetchedAt": "2027-01-01T08:55:38.333Z",
+      "fetchedAt": "2027-01-01T21:01:02.946Z",
       "note": "7/7 个分榜，共 379 条 Arena 分",
       "ok": true,
       "requests": {
@@ -2198,13 +2196,13 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2027-01-01T08:55:38.333Z"
+      "verifiedAt": "2027-01-01T21:01:02.946Z"
     },
     "models.dev": {
-      "changedAt": "2027-01-01T08:55:37.050Z",
-      "contentHash": "2c79056144fbb55e73d8942d30125f527b4bceafa543cc49cba6af8b57ccd7f6",
-      "fetchedAt": "2027-01-01T08:55:37.050Z",
-      "note": "models.json 741 条；api.json 330 provider / 10944 条；benchmarks[] 1814 条，已拦截 AA 血缘 205 条，非编程口径跳过 952 条",
+      "changedAt": "2027-01-01T21:01:01.850Z",
+      "contentHash": "6bae2dbc498abb31e8497683657275dee2efb20d42fc5a601566f842472c6479",
+      "fetchedAt": "2027-01-01T21:01:01.850Z",
+      "note": "models.json 741 条；api.json 330 provider / 10975 条；benchmarks[] 1814 条，已拦截 AA 血缘 205 条，非编程口径跳过 952 条",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -2214,13 +2212,13 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2027-01-01T08:55:37.050Z"
+      "verifiedAt": "2027-01-01T21:01:01.850Z"
     },
     "openrouter": {
-      "changedAt": "2027-01-01T08:55:37.631Z",
-      "contentHash": "87f2e81e60c799937fa4e2cc2730cad8729930ec8980a77e2896765f9de16116",
-      "fetchedAt": "2027-01-01T08:55:37.631Z",
-      "note": "489 条；已剔除 artificial_analysis 234 处（AA ToS 合规）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
+      "changedAt": "2027-01-01T21:01:02.348Z",
+      "contentHash": "394dca1eef3b68478df40ba4b6586ac34e78f18a047668d2e3ef6eeb4ba4fc60",
+      "fetchedAt": "2027-01-01T21:01:02.348Z",
+      "note": "490 条；已剔除 artificial_analysis 234 处（AA ToS 合规）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -2230,7 +2228,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2027-01-01T08:55:37.631Z"
+      "verifiedAt": "2027-01-01T21:01:02.348Z"
     },
     "override": {
       "fetchedAt": null,
@@ -2238,10 +2236,10 @@
       "ok": true
     },
     "vercel-gateway": {
-      "changedAt": "2027-01-01T08:55:38.376Z",
-      "contentHash": "a5055278bd20ae052d6f674a9ea4bcb29ee46351e90f73515d0d5714227fa2cf",
-      "fetchedAt": "2027-01-01T08:55:38.376Z",
-      "note": "571 条（language 330 条）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
+      "changedAt": "2027-01-01T21:01:02.924Z",
+      "contentHash": "db700ddd955efc619049feeaa2e2815e64e6ddeaa43c4047486cdffd0fc52271",
+      "fetchedAt": "2027-01-01T21:01:02.924Z",
+      "note": "572 条（language 331 条）；用于新模型发现、发布日期投票，以及 models.dev 缺项时的定价/上下文/模态兜底",
       "ok": true,
       "requests": {
         "failed": 0,
@@ -2251,7 +2249,7 @@
         "notModified": 0
       },
       "state": "network",
-      "verifiedAt": "2027-01-01T08:55:38.376Z"
+      "verifiedAt": "2027-01-01T21:01:02.924Z"
     }
   },
   "trainingCompute": {
@@ -2364,7 +2362,7 @@
         "xai/grok-4.7"
       ]
     },
-    "liveModels": 818,
+    "liveModels": 819,
     "upstreamRows": 362,
     "withFlop": 97
   },
